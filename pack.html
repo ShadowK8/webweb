@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Günlük Paket - Raven RP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        body { margin: 0; background: #050505; color: white; font-family: 'Inter', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; user-select: none; }
+        
+        .back-btn { position: absolute; top: 30px; left: 30px; color: #7c3aed; text-decoration: none; font-weight: bold; font-size: 1.2rem; z-index: 100; display: flex; align-items: center; gap: 10px; }
+        
+        /* PAKET ALANI */
+        .pack-wrapper { position: relative; width: 340px; height: 520px; perspective: 1000px; transition: 0.5s; }
+        
+        /* GÖVDE */
+        .pack-body {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 435px;
+            background: url('pack_design.jpg') no-repeat left top; 
+            background-size: 340px 520px; background-position: 0px -85px; 
+            z-index: 10; border-radius: 0 0 15px 15px; box-shadow: 0 10px 50px rgba(0,0,0,0.8);
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transition: transform 0.8s, opacity 0.8s; 
+        }
+        
+        /* YIRTILAN PARÇA */
+        .tear-strip {
+            position: absolute; top: 0; left: 0; width: 100%; height: 85px;
+            background: url('pack_design.jpg') no-repeat left top; 
+            background-size: 340px 520px; z-index: 20; cursor: grab;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transition: transform 0.05s linear;
+        }
+        .tear-strip:active { cursor: grabbing; }
+
+        /* YIRTILMA TIRTILIKLARI */
+        .pack-wrapper.tearing .tear-strip {
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5));
+            clip-path: polygon(0% 0%, 100% 0%, 100% 95%, 98% 100%, 96% 95%, 94% 100%, 92% 95%, 90% 100%, 88% 95%, 86% 100%, 84% 95%, 82% 100%, 80% 95%, 78% 100%, 76% 95%, 74% 100%, 72% 95%, 70% 100%, 68% 95%, 66% 100%, 64% 95%, 62% 100%, 60% 95%, 58% 100%, 56% 95%, 54% 100%, 52% 95%, 50% 100%, 48% 95%, 46% 100%, 44% 95%, 42% 100%, 40% 95%, 38% 100%, 36% 95%, 34% 100%, 32% 95%, 30% 100%, 28% 95%, 26% 100%, 24% 95%, 22% 100%, 20% 95%, 18% 100%, 16% 95%, 14% 100%, 12% 95%, 10% 100%, 8% 95%, 6% 100%, 4% 95%, 2% 100%, 0% 95%);
+        }
+        .pack-wrapper.tearing .pack-body {
+            clip-path: polygon(0% 100%, 100% 100%, 100% 5%, 98% 0%, 96% 5%, 94% 0%, 92% 5%, 90% 0%, 88% 5%, 86% 0%, 84% 5%, 82% 0%, 80% 5%, 78% 0%, 76% 5%, 74% 0%, 72% 5%, 70% 0%, 68% 5%, 66% 0%, 64% 5%, 62% 0%, 60% 5%, 58% 0%, 56% 5%, 54% 0%, 52% 5%, 50% 0%, 48% 5%, 46% 0%, 44% 5%, 42% 0%, 40% 5%, 38% 0%, 36% 5%, 34% 0%, 32% 5%, 30% 0%, 28% 5%, 26% 0%, 24% 5%, 22% 0%, 20% 5%, 18% 0%, 16% 5%, 14% 0%, 12% 5%, 10% 0%, 8% 5%, 6% 0%, 4% 5%, 2% 0%, 0% 5%);
+        }
+        
+        .tear-arrows {
+            position: absolute; top: 35%; width: 100%; text-align: center; font-size: 0.9rem; color: rgba(255,255,255,0.9);
+            pointer-events: none; animation: slideRight 1.5s infinite; text-shadow: 0 1px 2px black; font-weight: 700; letter-spacing: 2px;
+        }
+        @keyframes slideRight { 0% { transform: translateX(-3px); opacity: 0.5; } 50% { opacity: 0.9; } 100% { transform: translateX(3px); opacity: 0.5; } }
+
+        /* --- KART GÖRÜNTÜLEME --- */
+        .card-container {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 320px; height: 480px; z-index: 50; display: none;
+            flex-direction: column; align-items: center;
+        }
+        .card-container.active { display: flex; animation: cardEntrance 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        @keyframes cardEntrance {
+            0% { transform: translate(-50%, -50%) scale(0.2) rotate(10deg); opacity: 0; }
+            60% { transform: translate(-50%, -50%) scale(1.1) rotate(-2deg); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .card-wrapper {
+            width: 100%; height: 100%; position: relative; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5); z-index: 2;
+        }
+        .card-img { width: 100%; height: 80%; object-fit: cover; background: #111; }
+        .card-info { height: 20%; background: #1a1a1a; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px; border-top: 2px solid #333; }
+        
+        /* IŞIK EFEKTLERİ (GOD RAYS) */
+        .god-rays {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 800px; height: 800px; pointer-events: none; z-index: 1; opacity: 0;
+            background: conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.1) 20deg, transparent 40deg, rgba(255,255,255,0.1) 60deg, transparent 80deg);
+            mask-image: radial-gradient(circle, rgba(0,0,0,1) 0%, rgba(0,0,0,0) 70%);
+        }
+        .card-container.active .god-rays { animation: rotateRays 10s infinite linear, fadeInRays 1s forwards; }
+        
+        @keyframes rotateRays { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+        @keyframes fadeInRays { from { opacity: 0; } to { opacity: 1; } }
+
+        /* FLASH PATLAMASI */
+        .flash-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; opacity: 0; pointer-events: none; z-index: 999;
+        }
+        .flash-overlay.active { animation: flashBang 0.8s ease-out; }
+        @keyframes flashBang { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+        /* BUTONLAR */
+        .action-area { margin-top: 20px; z-index: 100; text-align: center; display: none; animation: fadeInUp 0.5s 0.5s forwards; opacity: 0; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .btn-again {
+            background: #22c55e; color: #fff; border: none; padding: 15px 30px;
+            font-family: 'Oswald'; font-size: 1.2rem; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.4); transition: 0.3s;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .btn-again:hover { transform: scale(1.05); box-shadow: 0 0 40px rgba(34, 197, 94, 0.6); }
+
+        /* EKSTRA BİLGİ */
+        .extra-badge { 
+            position: absolute; top: -60px; left: 50%; transform: translateX(-50%); width: max-content;
+            background: #22c55e; color: white; padding: 8px 20px; border-radius: 30px; 
+            font-weight: 800; font-family: 'Inter'; font-size: 0.9rem;
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.4); animation: bounce 1.5s infinite; 
+        }
+        @keyframes bounce { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -5px); } }
+
+        /* RARITY STYLES */
+        .style-common { border: 2px solid #555; }
+        .style-rare { border: 2px solid #a855f7; box-shadow: 0 0 30px rgba(168, 85, 247, 0.4); }
+        .style-legendary { border: 3px solid #fbbf24; box-shadow: 0 0 50px rgba(251, 191, 36, 0.6); }
+        
+        .rays-rare { background: conic-gradient(from 0deg, transparent, rgba(168, 85, 247, 0.2), transparent); }
+        .rays-legendary { background: conic-gradient(from 0deg, transparent 0deg, rgba(251, 191, 36, 0.3) 20deg, transparent 40deg, rgba(251, 191, 36, 0.3) 60deg, transparent 80deg); }
+
+        /* SAYAÇ */
+        .timer-container { text-align: center; display: none; }
+        .timer-val { font-family: 'Oswald', sans-serif; font-size: 4rem; color: #ef4444; }
+    </style>
+</head>
+<body>
+
+    <a href="collection.html" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Koleksiyon</a>
+    <div id="loading-screen" style="position:absolute;">Veriler Yükleniyor...</div>
+    <div class="flash-overlay" id="flash"></div>
+
+    <div id="timerSection" class="timer-container">
+        <div style="color:#aaa;">Sonraki paket için beklemen gerekiyor:</div>
+        <div class="timer-val" id="timerDisplay">00:00:00</div>
+    </div>
+
+    <div id="packSection" class="pack-wrapper" style="display:none;">
+        <div id="extraBadge" class="extra-badge" style="display:none;"></div>
+
+        <div class="tear-strip" id="tearStrip">
+            <div class="tear-arrows" id="tearText">>>> YIRTMAK İÇİN ÇEK >>></div>
+        </div>
+        <div class="pack-body" id="packBody"></div>
+    </div>
+
+    <div id="cardResult" class="card-container">
+        <div class="god-rays" id="godRays"></div>
+        <div class="card-wrapper" id="cardWrapper">
+            <img src="" id="cardImage" class="card-img">
+            <div class="card-info">
+                <h2 id="cardName" style="margin:0; font-family:'Oswald'; color:#fff; font-size:1.2rem;">YÜKLENİYOR</h2>
+                <div id="cardRarityBadge" style="font-size:0.8rem; font-weight:bold; color:#aaa; margin-top:5px;">RARITY</div>
+                <div id="cardCountMsg" style="color:#4ade80; font-size:0.75rem; margin-top:2px;"></div>
+            </div>
+        </div>
+        
+        <div class="action-area" id="actionArea">
+            <button id="againBtn" class="btn-again" onclick="resetPack()">
+                <i class="fa-solid fa-box-open"></i> BİR PAKET DAHA AÇ
+            </button>
+            <button id="collectBtn" class="btn-again" onclick="window.location.href='collection.html'" style="background:#333; margin-top:10px; font-size:1rem; padding:10px 20px;">
+                KOLEKSİYONA DÖN
+            </button>
+        </div>
+    </div>
+
+    <audio id="tearSound" src="tear.mp3" preload="auto"></audio>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, onValue, get, update, set, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB_j3eAIKfKTLE9_hvHlKsDYb3qz8S3tWc",
+            authDomain: "raven-78bff.firebaseapp.com",
+            databaseURL: "https://raven-78bff-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "raven-78bff",
+            storageBucket: "raven-78bff.firebasestorage.app",
+            messagingSenderId: "779336991674",
+            appId: "1:779336991674:web:fa171e008e14a683fc5383",
+            measurementId: "G-GMD7YKD756"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        
+        const userStr = localStorage.getItem('rvn_user');
+        if(!userStr) { window.location.href = "index.html"; }
+        const user = JSON.parse(userStr);
+
+        let globalExtraPacks = 0;
+        let globalLastOpen = 0;
+
+        // VERİLERİ DİNLE
+        onValue(ref(db, 'users/' + user.id), (snapshot) => {
+            document.getElementById('loading-screen').style.display = 'none';
+            const userData = snapshot.val() || {};
+            
+            globalExtraPacks = userData.extra_packs || 0;
+            globalLastOpen = userData.last_daily_pack || 0;
+            
+            checkPackStatus();
+        });
+
+        function checkPackStatus() {
+            // Eğer kart açıksa (ekranda görünüyorsa) araya girme, butona basınca kontrol edecek.
+            if(document.getElementById('cardResult').classList.contains('active')) return;
+
+            const now = Date.now();
+            const cooldown = 24 * 60 * 60 * 1000;
+
+            if(globalExtraPacks > 0) {
+                // Ekstra hak var
+                showPackUI();
+                document.getElementById('extraBadge').style.display = 'block';
+                document.getElementById('extraBadge').innerText = `${globalExtraPacks} ADET EKSTRA HAKKINIZ VAR`;
+            } else if(now - globalLastOpen < cooldown) {
+                // Hak yok, süre var
+                document.getElementById('packSection').style.display = 'none';
+                document.getElementById('timerSection').style.display = 'block';
+                startTimer(globalLastOpen + cooldown);
+            } else {
+                // Süre dolmuş, normal hak
+                showPackUI();
+                document.getElementById('extraBadge').style.display = 'none';
+            }
+        }
+
+        function showPackUI() {
+            document.getElementById('timerSection').style.display = 'none';
+            document.getElementById('packSection').style.display = 'block';
+            document.getElementById('cardResult').classList.remove('active'); // Kartı gizle
+            document.getElementById('actionArea').style.display = 'none'; // Butonları gizle
+            
+            // Paketi Resetle
+            const wrapper = document.getElementById('packSection');
+            const strip = document.getElementById('tearStrip');
+            const body = document.getElementById('packBody');
+            
+            wrapper.classList.remove('tearing');
+            strip.style.display = 'block';
+            strip.style.transform = 'translateX(0)';
+            strip.style.opacity = '1';
+            body.style.transform = 'translateY(0) scale(1)';
+            body.style.opacity = '1';
+            
+            initTearMechanic();
+        }
+
+        // BUTONA BASINCA ÇALIŞAN RESET
+        window.resetPack = function() {
+            // Animasyonlu geçiş
+            document.getElementById('cardResult').classList.remove('active');
+            setTimeout(() => {
+                checkPackStatus(); // Durumu tekrar kontrol et ve paketi göster
+            }, 300);
+        }
+
+        function startTimer(endTime) {
+            if(window.tInt) clearInterval(window.tInt);
+            window.tInt = setInterval(() => {
+                const rem = endTime - Date.now();
+                if(rem <= 0) location.reload();
+                const h = Math.floor((rem / 3600000) % 24);
+                const m = Math.floor((rem / 60000) % 60);
+                const s = Math.floor((rem / 1000) % 60);
+                document.getElementById('timerDisplay').innerText = `${h}:${m<10?'0'+m:m}:${s<10?'0'+s:s}`;
+            }, 1000);
+        }
+
+        function initTearMechanic() {
+            const strip = document.getElementById('tearStrip');
+            const wrapper = document.getElementById('packSection');
+            const audio = document.getElementById('tearSound');
+            let isDragging = false;
+            let startX = 0;
+            const maxDrag = 340; 
+
+            const start = (x) => { isDragging=true; startX=x; strip.style.transition='none'; wrapper.classList.add('tearing'); };
+            const move = (x) => {
+                if(!isDragging) return;
+                let delta = x - startX; if(delta<0) delta=0;
+                if(delta>5 && audio.paused) audio.play();
+                strip.style.transform = `translateX(${delta}px) rotate(${delta/15}deg)`;
+                if(delta > maxDrag * 0.8) { isDragging=false; finishOpening(); }
+            };
+            const end = () => {
+                isDragging=false;
+                const currentX = parseFloat(strip.style.transform.replace('translateX(', '')) || 0;
+                if(currentX < maxDrag * 0.8) {
+                    strip.style.transition = '0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                    strip.style.transform = 'translateX(0)';
+                    wrapper.classList.remove('tearing'); audio.pause(); audio.currentTime = 0;
+                }
+            };
+
+            strip.onmousedown = e => start(e.clientX);
+            window.onmousemove = e => move(e.clientX);
+            window.onmouseup = end;
+            strip.ontouchstart = e => start(e.touches[0].clientX);
+            window.ontouchmove = e => move(e.touches[0].clientX);
+            window.ontouchend = end;
+        }
+
+        async function finishOpening() {
+            const strip = document.getElementById('tearStrip');
+            const body = document.getElementById('packBody');
+            
+            strip.style.transition = '0.4s ease-out';
+            strip.style.transform = 'translateX(600px) rotate(90deg) opacity(0)';
+            setTimeout(() => { strip.style.display = 'none'; }, 400);
+
+            body.style.transition = '0.8s';
+            body.style.transform = 'translateY(300px) scale(0.8)';
+            body.style.opacity = '0';
+
+            // KART SEÇİMİ
+            const poolSnap = await get(ref(db, 'cards'));
+            const pool = poolSnap.val();
+            let won = { name: "HATA", image: "", rarity: "common" };
+
+            if(pool) {
+                const allCards = Object.values(pool);
+                const rand = Math.random() * 100;
+                let targetRarity = 'common';
+                if (rand <= 5) targetRarity = 'legendary';
+                else if (rand <= 30) targetRarity = 'rare'; 
+
+                let filtered = allCards.filter(c => (c.rarity||'common').toLowerCase() === targetRarity);
+                if(filtered.length === 0) filtered = allCards.filter(c => (c.rarity||'common').toLowerCase() === 'common');
+                if(filtered.length === 0) filtered = allCards; 
+                won = filtered[Math.floor(Math.random() * filtered.length)];
+            }
+
+            // DB GÜNCELLEME
+            const safeKey = won.name.trim().replace(/\s+/g, '_').toLowerCase();
+            const userRef = ref(db, `users/${user.id}`);
+            
+            // Kartı Ekle
+            runTransaction(ref(db, `users/${user.id}/collection/${safeKey}`), (card) => {
+                if(card) { card.count = (card.count || 1) + 1; } 
+                else { card = { name: won.name, image: won.image, rarity: won.rarity, count: 1, level: 1 }; }
+                return card;
+            });
+
+            // Hakkı Düş
+            if(globalExtraPacks > 0) {
+                runTransaction(ref(db, `users/${user.id}/extra_packs`), (c) => (c||0) > 0 ? c-1 : 0);
+                globalExtraPacks--; // Arayüz için anlık güncelleme
+            } else {
+                update(userRef, { last_daily_pack: Date.now() });
+            }
+
+            setTimeout(() => { showCardWithEffect(won); }, 600);
+        }
+
+        function showCardWithEffect(card) {
+            const container = document.getElementById('cardResult');
+            const wrapper = document.getElementById('cardWrapper');
+            const rays = document.getElementById('godRays');
+            const flash = document.getElementById('flash');
+            const rarity = (card.rarity || 'common').toLowerCase();
+
+            // Verileri Doldur
+            document.getElementById('cardName').innerText = card.name;
+            document.getElementById('cardImage').src = card.image;
+            document.getElementById('cardCountMsg').innerText = "KOLEKSİYONA EKLENDİ";
+            document.getElementById('cardRarityBadge').innerText = rarity.toUpperCase();
+            
+            // Rarity Stilleri
+            wrapper.className = `card-wrapper style-${rarity}`;
+            rays.className = `god-rays rays-${rarity}`;
+            
+            // Flaş Patlat
+            flash.classList.add('active');
+            setTimeout(() => flash.classList.remove('active'), 800);
+
+            // Kartı Göster
+            container.classList.add('active');
+
+            // Butonları Göster (Eğer ekstra hak varsa)
+            const actionArea = document.getElementById('actionArea');
+            const againBtn = document.getElementById('againBtn');
+            
+            actionArea.style.display = 'block';
+            if(globalExtraPacks > 0) {
+                againBtn.style.display = 'flex'; // Göster
+            } else {
+                againBtn.style.display = 'none'; // Gizle
+            }
+        }
+    </script>
+</body>
+</html>

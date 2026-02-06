@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Raven Roleplay | Harita</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        body { margin: 0; padding: 0; background: #050505; font-family: 'Inter', sans-serif; overflow: hidden; }
+        #map { width: 100vw; height: 100vh; background: #0a0a0f; z-index: 1; cursor: crosshair; }
+
+        .map-ui {
+            position: absolute; top: 20px; left: 20px; z-index: 1000;
+            background: rgba(15, 15, 19, 0.95); padding: 20px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1); color: white; width: 260px;
+            backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+        }
+        .map-title { font-weight: 900; font-size: 1.4rem; color: #fff; margin-bottom: 5px; letter-spacing: -1px; }
+        .back-btn {
+            background: rgba(255, 255, 255, 0.05); color: #fff; border: 1px solid rgba(255,255,255,0.1);
+            margin-top: 10px; padding: 10px; width: 100%; border-radius: 8px; cursor: pointer;
+            transition: 0.3s; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .back-btn:hover { background: #7c3aed; border-color: #7c3aed; }
+
+        .map-switcher {
+            position: absolute; top: 20px; right: 20px; z-index: 1000;
+            display: flex; gap: 10px; background: rgba(15, 15, 19, 0.8); padding: 10px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .switch-btn {
+            background: rgba(255,255,255,0.05); color: #aaa; border: 1px solid transparent;
+            padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.8rem; transition: 0.3s;
+        }
+        .switch-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+        .switch-btn.active { background: #7c3aed; color: #fff; box-shadow: 0 0 15px rgba(124, 58, 237, 0.4); }
+
+        .leaflet-popup-content-wrapper { background: rgba(15, 15, 19, 0.95); color: white; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
+        .leaflet-popup-tip { background: rgba(15, 15, 19, 0.95); }
+    </style>
+</head>
+<body>
+
+    <div class="map-ui">
+        <div class="map-title">LOS SANTOS</div>
+        <div style="font-size:0.8rem; color:#aaa;">Raven Roleplay Haritası</div>
+        <button class="back-btn" onclick="window.location.href='index.html'"><i class="fa-solid fa-arrow-left"></i> Şehre Dön</button>
+    </div>
+
+    <div class="map-switcher">
+        <div class="switch-btn active" onclick="switchLayer('atlas', this)">ATLAS</div>
+        <div class="switch-btn" onclick="switchLayer('road', this)">YOL</div>
+        <div class="switch-btn" onclick="switchLayer('sat', this)">UYDU</div>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB_j3eAIKfKTLE9_hvHlKsDYb3qz8S3tWc",
+            authDomain: "raven-78bff.firebaseapp.com",
+            databaseURL: "https://raven-78bff-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "raven-78bff",
+            storageBucket: "raven-78bff.firebasestorage.app",
+            messagingSenderId: "779336991674",
+            appId: "1:779336991674:web:fa171e008e14a683fc5383",
+            measurementId: "G-GMD7YKD756"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // --- 1. HARİTA YAPILANDIRMASI ---
+        const bounds = [[0,0], [2048,2048]]; 
+        const layers = {
+            atlas: L.imageOverlay('GTAV_ATLUS_2048x2048.png', bounds),
+            road: L.imageOverlay('GTAV_ROADMAP_2048x2048.png', bounds),
+            sat: L.imageOverlay('GTAV_SATELLITE_2048x2048.png', bounds)
+        };
+        // Reklamı buradan da kaldırdık (attributionControl: false)
+        const map = L.map('map', { crs: L.CRS.Simple, minZoom: -1, maxZoom: 3, layers: [layers.atlas], maxBounds: [[-500, -500], [2548, 2548]], zoomControl: false, attributionControl: false });
+        map.fitBounds(bounds);
+
+        window.switchLayer = function(type, btn) {
+            document.querySelectorAll('.switch-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+            Object.values(layers).forEach(l => map.removeLayer(l)); layers[type].addTo(map);
+        }
+
+        // --- 2. FIREBASE VERİLERİ ---
+        function addBlip(y, x, iconUrl, title, desc) {
+            const icon = L.icon({ iconUrl: iconUrl, iconSize: [32, 32], iconAnchor: [16, 16], popupAnchor: [0, -16] });
+            L.marker([y, x], {icon: icon}).addTo(map).bindPopup(`<b style="color:#7c3aed; font-size:1.1rem;">${title}</b><br>${desc||''}`);
+        }
+        function addZone(coords, color, title) {
+            L.polygon(coords, { color: color, fillColor: color, fillOpacity: 0.3, weight: 2 }).addTo(map).bindPopup(`<b style="color:${color}; font-size:1.1rem;">${title}</b>`);
+        }
+
+        onValue(ref(db, 'map_blips'), (snapshot) => {
+            const data = snapshot.val();
+            if(data) Object.values(data).forEach(b => addBlip(b.y, b.x, b.icon, b.name, b.desc));
+        });
+
+        onValue(ref(db, 'map_zones'), (snapshot) => {
+            const data = snapshot.val();
+            if(data) Object.values(data).forEach(z => addZone(z.coords, z.color, z.name));
+        });
+    </script>
+</body>
+</html>

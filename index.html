@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raven Roleplay | Los Santos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    
+    <style>
+        body { background-color: #050505; color: white; margin: 0; font-family: sans-serif; }
+        #custom-context-menu { display: none; } 
+        .updates-modal, .page-modal { display: none; }
+    </style>
+</head>
+<body>
+    
+    <div class="page-modal" id="homeNewsModal" style="display: none;">
+        <div class="news-modal-content">
+            <span class="close-modal-btn" onclick="closeModal('homeNewsModal')">&times;</span>
+            <img id="homeModalImg" src="" alt="News Image" class="modal-hero-img">
+            <div class="modal-body">
+                <span id="homeModalCat" style="color:var(--primary); font-weight:800; text-transform:uppercase; letter-spacing:1px; font-size:0.9rem;">KATEGORİ</span>
+                <h1 id="homeModalTitle" class="modal-title">Haber Başlığı</h1>
+                <div id="homeModalDate" style="color:#888; font-size:1rem; margin-bottom:20px;">Tarih</div>
+                <div id="homeModalDesc" class="modal-desc">Haber detayları...</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="custom-context-menu" style="display: none;">
+        <div class="ctx-item" onclick="location.reload()"><i class="fa-solid fa-rotate-right"></i> Yenile</div>
+        <div class="ctx-divider"></div>
+        <a href="fivem://connect/cfx.re/join/okmrmy" class="ctx-item"><i class="fa-solid fa-gamepad"></i> Sunucuya Bağlan</a>
+        <a href="https://discord.gg/ravenv" target="_blank" class="ctx-item"><i class="fa-brands fa-discord"></i> Discord</a>
+        <div class="ctx-divider"></div>
+        <div class="ctx-item" onclick="window.location.href='weazel.html'"><i class="fa-solid fa-newspaper"></i> Haberler</div>
+        <div class="ctx-item" onclick="document.getElementById('team').scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-users"></i> Ekibimiz</div>
+        <div class="ctx-divider"></div>
+        <div class="ctx-item" onclick="window.openModal('rulesModal')"><i class="fa-solid fa-book"></i> Kurallar</div>
+    </div>
+
+    <div id="vip-overlay" style="display: none;">
+        <div id="particles-container"></div>
+        <div class="vip-content">
+            <img id="vip-img" class="vip-avatar" src="">
+            <div id="vip-role" class="vip-title"></div>
+            <div id="vip-user" class="vip-name"></div>
+        </div>
+    </div>
+
+    <div class="ambient-glow"></div>
+    <div class="lightbox" id="lightbox" style="display: none;"><div class="close-lb" onclick="closeLightbox()">&times;</div><img id="lightbox-img" src=""></div>
+
+    <div class="page-modal" id="rulesModal" style="display: none;">
+        <div class="close-modal-btn" onclick="closeModal('rulesModal')">&times;</div>
+        <div class="modal-content">
+            <div class="rules-wrapper">
+                <div class="rules-sidebar">
+                    <div class="rules-sidebar-header">
+                        <h3 style="color:white; margin:0;">KATEGORİLER</h3>
+                        <span style="color:var(--primary); font-size:0.9rem;">Kural Kitabı</span>
+                    </div>
+                    <ul class="rules-list" id="category-list">
+                        </ul>
+                </div>
+                <div class="rules-content-area">
+                    <h2 id="rules-title" style="color:white; margin-bottom:20px;">Genel</h2><div id="rules-body"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="updates-modal" id="updatesModal" style="display: none;">
+        <div class="updates-box" style="position: relative;">
+            <div class="close-modal-btn" onclick="document.getElementById('updatesModal').classList.remove('active'); setTimeout(() => document.getElementById('updatesModal').style.display='none', 200);" style="top: 20px; right: 20px;">&times;</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2 style="color:white;">SUNUCU NOTLARI</h2>
+            </div>
+            <div id="updates-content"><div style="text-align:center; color:#666;">Yükleniyor...</div></div>
+        </div>
+    </div>
+
+    <nav>
+        <div class="nav-left">
+            <a href="#" class="brand"><img src="logo.png" alt="Raven Logo" class="nav-logo"></a>
+            <div class="server-status" id="serverStatus">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="playerCount">Yükleniyor...</span>
+            </div>
+        </div>
+
+        <div class="nav-links">
+            <a href="#">Ana Sayfa</a>
+            <a href="javascript:void(0)" onclick="openUpdates()">Updates <span class="updates-badge" id="navBadge">YENİ</span></a>
+            <a href="collection.html">Koleksiyonum</a> 
+            <a href="weazel.html" class="nav-weazel"><i class="fa-solid fa-newspaper"></i> Weazel News</a>
+            <a href="javascript:void(0)" onclick="openModal('rulesModal')">Kurallar</a> 
+            <a href="birlikler.html">Birlikler</a> 
+            <a href="#gallery">Medya</a>
+        </div>
+        
+        <div style="display:flex; align-items:center;">
+            <a id="discordBtn" class="discord-login-btn" onclick="loginWithDiscord()"><i class="fa-brands fa-discord"></i> Giriş Yap</a>
+            <div id="userProfile" class="user-profile">
+                <img id="userAvatar" src="" class="user-avatar">
+                <span id="userName" class="user-name"></span>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <h1>LOS SANTOS'U<br>YENİDEN YAŞA.</h1>
+        <p>Gelişmiş scriptler, yüksek FPS optimizasyonu, adaletli yönetim ve benzersiz "Hard RP" deneyimi. Raven Roleplay, klasiklerin çok ötesinde.</p>
+        
+        <div class="btn-wrapper">
+            <a href="fivem://connect/cfx.re/join/okmrmy" class="btn-connect">
+                <i class="fa-solid fa-play"></i> SUNUCUYA BAĞLAN
+            </a>
+            
+            <button id="heroAdminBtn" class="btn-admin" onclick="window.open('rvn_pnl_x92z_secure.html', '_blank')">
+                <i class="fa-solid fa-shield-halved"></i> YÖNETİM PANELİ
+            </button>
+        </div>
+    </section>
+
+    <section class="news-ticker-section">
+        <div class="news-ticker-container">
+            <div class="news-ticker-header">
+                <span>WEAZEL</span> NEWS
+            </div>
+            <button class="news-nav prev" onclick="slideNews(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+            <div class="news-slider-wrapper">
+                <div class="news-track" id="newsTrack">
+                    <div style="text-align:center; width:100%; color:#aaa;">Haberler yükleniyor...</div>
+                </div>
+            </div>
+            <button class="news-nav next" onclick="slideNews(1)"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+    </section>
+
+    <section class="weekly-section" id="weeklySection">
+        <div class="weekly-card-box">
+            <img id="weeklyImg" src="https://placehold.co/300x450/111/fff?text=RAVEN" class="weekly-img">
+            <div class="weekly-info">
+                <span class="weekly-badge">HAFTANIN EFSANESİ</span>
+                <h2 id="weeklyName" style="font-size:2.5rem; color:white; margin-bottom:10px;">YÜKLENİYOR...</h2>
+                <p id="weeklyDesc" style="color:var(--text-gray); font-size:1.1rem; line-height:1.6;">Yükleniyor...</p>
+                <div style="margin-top:20px; display:flex; gap:10px;">
+                    <div style="background:rgba(255,255,255,0.05); padding:5px 15px; border-radius:8px; border:1px solid var(--border);">
+                        <small style="color:gray;">RARITY</small>
+                        <div id="weeklyRarity" style="color:white; font-weight:bold;">LEGENDARY</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="gallery">
+        <div style="text-align:center; margin-bottom:50px;">
+            <h2 style="font-size:2.5rem; color:#fff; font-weight:800;">SUNUCUDAN KARELER</h2>
+            <p style="color:var(--text-gray); margin-top:10px;">Oyuncularımızın gözünden Raven Roleplay dünyası.</p>
+        </div>
+        <div class="gallery-wrapper">
+            <button class="slider-btn prev" onclick="slideGallery(-1)"><i class="fa-solid fa-chevron-left"></i></button>
+            <button class="slider-btn next" onclick="slideGallery(1)"><i class="fa-solid fa-chevron-right"></i></button>
+            <div class="slider-container" id="galleryContainer">
+                <div style="color:gray; padding:20px;">Fotoğraflar yükleniyor...</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="team">
+        <div style="text-align:center; margin-bottom:50px;">
+            <h2 style="font-size:2.5rem; color:#fff; font-weight:800;">YÖNETİM KADROSU</h2>
+            <p style="color:var(--text-gray); margin-top:10px;">Raven Roleplay düzenini sağlayan yetkili ekibimiz.</p>
+        </div>
+        <div id="team-grid" class="team-grid">
+            <div style="text-align:center; color:gray; width:100%;">Yükleniyor...</div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-socials">
+            <a href="https://discord.gg/ravenv"><i class="fa-brands fa-discord"></i></a>
+            <a href="https://www.youtube.com/@ravenfivem"><i class="fa-brands fa-youtube"></i></a>
+            <a href="https://www.instagram.com/ravenfivem/"><i class="fa-brands fa-instagram"></i></a>
+            <a href="https://www.tiktok.com/@ravenfivem"><i class="fa-brands fa-tiktok"></i></a>
+        </div>
+        <div>&copy; 2026 Raven Roleplay. Tüm hakları saklıdır.</div>
+        <div class="credit"><a href="https://discord.gg/allendev" target="_blank">bruceallen.</a></div>
+    </footer>
+
+    <script src="rules.js"></script>
+    <script type="module" src="main.js"></script>
+    
+    <script>
+        function openModal(id) { 
+            const el = document.getElementById(id); 
+            if(el) { el.style.display = 'flex'; setTimeout(()=>el.classList.add('active'), 10); } 
+        }
+        function closeModal(id) { 
+            const el = document.getElementById(id); 
+            if(el) { el.classList.remove('active'); setTimeout(()=>el.style.display = 'none', 300); } 
+        }
+        function openUpdates() { openModal('updatesModal'); }
+        function closeLightbox() { document.getElementById('lightbox').style.display='none'; }
+        
+        // HABER MODALI AÇMA (Global Erişim İçin)
+        window.openHomeNewsModal = function(newsItem) {
+            const modal = document.getElementById('homeNewsModal');
+            document.getElementById('homeModalImg').src = newsItem.image;
+            document.getElementById('homeModalTitle').innerText = newsItem.title;
+            document.getElementById('homeModalDate').innerText = newsItem.date + " • Weazel News";
+            document.getElementById('homeModalDesc').innerText = newsItem.desc;
+            
+            const catEl = document.getElementById('homeModalCat');
+            const catName = newsItem.category ? newsItem.category.toUpperCase() : 'GENEL';
+            catEl.innerText = catName;
+            
+            openModal('homeNewsModal');
+        };
+
+        // Sağ Tık
+        document.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            const menu = document.getElementById("custom-context-menu");
+            const { clientX: mouseX, clientY: mouseY } = e;
+            const { innerWidth: w, innerHeight: h } = window;
+            let x = mouseX; let y = mouseY;
+            if (x + 220 > w) x = w - 225;
+            if (y + 300 > h) y = h - 305;
+            menu.style.top = `${y}px`;
+            menu.style.left = `${x}px`;
+            menu.style.display = "flex";
+        });
+        document.addEventListener("click", () => { 
+            document.getElementById("custom-context-menu").style.display = "none"; 
+        });
+
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+        window.openUpdates = openUpdates;
+        window.closeLightbox = closeLightbox;
+    </script>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raven Roleplay - Birlikler</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        :root {
+            --bg: #050505;
+            --primary: #7c3aed;
+            --text: #ffffff;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            display: flex; flex-direction: column; min-height: 100vh;
+
+            /* ARKAPLAN AYARI */
+            background-image: 
+                linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.9)),
+                url('arkaplan.png');
+            background-size: cover;       
+            background-position: center;  
+            background-attachment: fixed; 
+            background-repeat: no-repeat;
+        }
+
+        /* --- SCROLLBAR --- */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+
+        /* --- GLOBAL EFEKTLER (PATLAMA & NEON) --- */
+        .flash-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            opacity: 0; visibility: hidden; z-index: 9999;
+            transition: opacity 0.1s; pointer-events: none;
+        }
+
+        #global-particles {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden; pointer-events: none; z-index: 9998;
+            opacity: 0; visibility: hidden; transition: opacity 0.8s ease;
+        }
+
+        .particle-neon {
+            position: absolute; bottom: -20px;
+            border-radius: 50%; opacity: 0;
+            background: #7c3aed; box-shadow: 0 0 15px #7c3aed;
+            animation: riseUpNeon 4s infinite linear;
+        }
+
+        .explosion-particle {
+            position: absolute; width: 6px; height: 6px; background: #fff; border-radius: 50%; pointer-events: none; z-index: 10000;
+        }
+
+        /* --- NAVBAR (Modern) --- */
+        nav { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 15px 5%; 
+            background: rgba(10, 10, 12, 0.8); 
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border); 
+            z-index: 100; height: 80px; 
+        }
+        .brand { font-weight: 800; font-size: 1.4rem; letter-spacing: -1px; color: #fff; text-decoration: none;}
+        .nav-links a { color: #ccc; text-decoration: none; font-weight: 600; margin-left: 30px; transition: 0.3s; font-size: 0.9rem; text-transform: uppercase; }
+        .nav-links a:hover { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+
+        /* --- GRID ALANI --- */
+        .pack-section {
+            flex-grow: 1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; padding: 50px 20px;
+        }
+        .cards-container { display: flex; flex-wrap: wrap; gap: 50px; justify-content: center; }
+
+        /* --- KART KUTUSU (Hem Çantayı Hem Kartı Tutar) --- */
+        .grid-item-wrapper {
+            width: 280px; height: 400px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .grid-item-wrapper:hover { transform: translateY(-10px); }
+
+        /* DURUM 1: ÇANTA (KAPALI) */
+        .bag-view {
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            position: absolute; top: 0; left: 0;
+            z-index: 10;
+            background: rgba(255,255,255,0.02); /* Hafif kutu görünümü */
+            border-radius: 20px; border: 1px solid rgba(255,255,255,0.05);
+            backdrop-filter: blur(5px);
+        }
+        .bag-img {
+            width: 80%; filter: drop-shadow(0 0 20px rgba(124, 58, 237, 0.4));
+            animation: breathe 3s infinite ease-in-out;
+            transition: 0.3s;
+        }
+        .bag-label {
+            margin-top: 20px; color: #a855f7; font-size: 0.8rem; letter-spacing: 2px; font-weight: 700;
+            text-shadow: 0 0 10px rgba(168, 85, 247, 0.5);
+            background: rgba(0,0,0,0.6); padding: 8px 15px; border-radius: 8px;
+            border: 1px solid rgba(168, 85, 247, 0.3);
+        }
+
+        /* DURUM 2: KART (AÇIK) */
+        .card-view {
+            width: 100%; height: 100%;
+            position: absolute; top: 0; left: 0;
+            opacity: 0; visibility: hidden; transform: scale(0.8);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 5;
+            border-radius: 12px; overflow: hidden;
+            border: 1px solid #333;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        .card-view img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* AKTİF DURUM (Çanta Gider, Kart Gelir) */
+        .grid-item-wrapper.opened .bag-view { display: none; }
+        
+        .grid-item-wrapper.opened .card-view { 
+            opacity: 1; visibility: visible; transform: scale(1);
+            box-shadow: 0 0 30px rgba(124, 58, 237, 0.5);
+            border-color: var(--primary);
+        }
+
+        /* MODAL (Flip) */
+        #card-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); 
+            backdrop-filter: blur(15px);
+            z-index: 9999; display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        #card-modal.active { opacity: 1; pointer-events: all; }
+
+        .modal-card-wrapper {
+            width: 450px; height: 640px; position: relative;
+            transform-style: preserve-3d; transition: transform 0.6s; cursor: pointer;
+        }
+        .modal-card-wrapper.flipped { transform: rotateY(180deg); }
+        
+        .modal-face {
+            position: absolute; width: 100%; height: 100%; backface-visibility: hidden;
+            border-radius: 20px; overflow: hidden;
+            background: transparent;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+        }
+        .modal-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        
+        .modal-back { 
+            transform: rotateY(180deg); 
+            background: transparent; 
+        }
+        
+        .close-hint { position: absolute; bottom: 30px; color: #fff; opacity: 0.7; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 2px; }
+
+        /* Animasyon Keyframes */
+        .shaking { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite !important; }
+        @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes shake { 10%, 90% { transform: translate3d(-2px, 0, 0) rotate(-1deg); } 20%, 80% { transform: translate3d(4px, 0, 0) rotate(2deg); } 30%, 50%, 70% { transform: translate3d(-8px, 0, 0) rotate(-2deg); } 40%, 60% { transform: translate3d(8px, 0, 0) rotate(1deg); } }
+        @keyframes riseUpNeon { 0% { transform: translateY(0) scale(0.5); opacity: 0; } 20% { opacity: 0.8; } 100% { transform: translateY(-120vh) scale(1.5); opacity: 0; } }
+
+        /* FOOTER */
+        footer { 
+            border-top: 1px solid var(--border); 
+            padding: 50px 8%; margin-top: auto; 
+            display: flex; flex-direction: column; align-items: center; gap: 15px; 
+            color: #888; font-size: 0.9rem; 
+            background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(10px); 
+        }
+        .footer-socials { display: flex; gap: 20px; }
+        .footer-socials a { color: #aaa; font-size: 1.4rem; transition: 0.3s; text-decoration: none;}
+        .footer-socials a:hover { color: var(--primary); transform: translateY(-3px); }
+        .credit a { color: var(--primary); text-decoration: none; font-weight: 700; }
+
+        @media (max-width: 768px) { .nav-links { display: none; } }
+    </style>
+</head>
+<body>
+
+    <div id="global-particles"></div>
+    <div class="flash-overlay" id="flash"></div>
+
+    <nav>
+        <a href="index.html" class="brand">RAVEN ROLEPLAY</a>
+        <div class="nav-links">
+            <a href="index.html">Ana Sayfa</a>
+            <a href="index.html?action=openRules&return=birlikler.html">Sunucu Kuralları</a>
+            <a href="#" style="color:#fff;">Birlikler</a>
+            <a href="index.html#gallery">Galeri</a>
+        </div>
+    </nav>
+
+    <div class="pack-section">
+        <div class="title-area" style="text-align:center; margin-bottom:40px;">
+            <h1 style="font-size:3.5rem; font-weight:900; font-style:italic; text-shadow: 0 5px 15px rgba(0,0,0,0.5);">BİRLİK İTİBAR</h1>
+            <p style="color:#ccc; font-size: 1.1rem; max-width: 600px;">Çantayı aç, birliğin kaderini gör.</p>
+        </div>
+
+        <div class="cards-container">
+            
+            <div class="grid-item-wrapper" data-id="1" onclick="handleItemClick(this, 'kart.png', 'kart2.png')">
+                <div class="bag-view">
+                    <img src="canta.png" class="bag-img">
+                    <div class="bag-label">AÇMAK İÇİN TIKLA</div>
+                </div>
+                <div class="card-view">
+                    <img src="kart.png">
+                </div>
+            </div>
+
+            <div class="grid-item-wrapper" data-id="2" onclick="handleItemClick(this, 'kart.png', 'kart2.png')">
+                <div class="bag-view">
+                    <img src="canta.png" class="bag-img">
+                    <div class="bag-label">AÇMAK İÇİN TIKLA</div>
+                </div>
+                <div class="card-view">
+                    <img src="kart.png">
+                </div>
+            </div>
+
+            <div class="grid-item-wrapper" data-id="3" onclick="handleItemClick(this, 'kart.png', 'kart2.png')">
+                <div class="bag-view">
+                    <img src="canta.png" class="bag-img">
+                    <div class="bag-label">AÇMAK İÇİN TIKLA</div>
+                </div>
+                <div class="card-view">
+                    <img src="kart.png">
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="card-modal" onclick="closeModal(event)">
+        <div class="modal-card-wrapper" id="big-card" onclick="flipCard()">
+            <div class="modal-face modal-front">
+                <img id="modal-img-front" src="" alt="Ön">
+            </div>
+            <div class="modal-face modal-back">
+                <img id="modal-img-back" src="" alt="Arka">
+            </div>
+        </div>
+        <div class="close-hint">Kapatmak için boşluğa tıkla</div>
+    </div>
+
+    <footer>
+        <div class="footer-socials">
+            <a href="https://discord.gg/ravenv"><i class="fa-brands fa-discord"></i></a>
+            <a href="https://www.youtube.com/@ravenfivem"><i class="fa-brands fa-youtube"></i></a>
+            <a href="https://www.instagram.com/ravenfivem/"><i class="fa-brands fa-instagram"></i></a>
+            <a href="https://www.tiktok.com/@ravenfivem"><i class="fa-brands fa-tiktok"></i></a>
+        </div>
+        <div>&copy; 2026 Raven Roleplay. Tüm hakları saklıdır.</div>
+        <div class="credit"><a href="https://discord.gg/allendev" target="_blank">bruceallen.</a></div>
+    </footer>
+
+    <script>
+        // --- DEĞİŞKENLER ---
+        const modal = document.getElementById('card-modal');
+        const bigCard = document.getElementById('big-card');
+        const imgFront = document.getElementById('modal-img-front');
+        const imgBack = document.getElementById('modal-img-back');
+        
+        const flash = document.getElementById('flash');
+        const particleBox = document.getElementById('global-particles');
+
+        // --- 1. SAYFA YÜKLENDİĞİNDE: KİMLER AÇIK? ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const items = document.querySelectorAll('.grid-item-wrapper');
+            items.forEach(item => {
+                const id = item.getAttribute('data-id');
+                // Hafızaya bak
+                const isOpened = localStorage.getItem('raven_pack_' + id);
+                
+                if (isOpened === 'true') {
+                    // Eğer açılmışsa direkt KART moduna geçir (Animasyonsuz)
+                    item.classList.add('opened');
+                }
+            });
+        });
+
+        // --- 2. TIKLAMA YÖNETİCİSİ ---
+        function handleItemClick(element, frontSrc, backSrc) {
+            
+            // SENARYO A: ZATEN AÇIKSA -> MODALI AÇ (Flip Özelliği)
+            if (element.classList.contains('opened')) {
+                showModal(frontSrc, backSrc);
+                return;
+            }
+
+            // SENARYO B: KAPALIYSA -> NEON PACK OPENING BAŞLAT
+            // 1. Çantayı Titret
+            const bagImg = element.querySelector('.bag-img');
+            bagImg.classList.add('shaking');
+
+            // 1.2 Saniye sonra patlat
+            setTimeout(() => {
+                
+                // 2. EKRAN BEYAZLASIN (Flash)
+                flash.style.visibility = 'visible';
+                flash.style.opacity = '1';
+                createExplosionParticles(); // Konfetiler
+
+                // 3. SAHNE DEĞİŞİMİ
+                setTimeout(() => {
+                    // Çantayı Karta Dönüştür (Kalıcı)
+                    element.classList.add('opened');
+                    bagImg.classList.remove('shaking'); // Titremeyi durdur
+
+                    // Neon Parçacıkları Başlat
+                    particleBox.style.visibility = 'visible';
+                    particleBox.style.opacity = '1';
+                    createNeonParticles(particleBox);
+
+                    // Hafızaya Kaydet
+                    const id = element.getAttribute('data-id');
+                    localStorage.setItem('raven_pack_' + id, 'true');
+
+                    // Flaşı Söndür
+                    flash.style.opacity = '0';
+                    setTimeout(() => { flash.style.visibility = 'hidden'; }, 200);
+
+                    // 4 Saniye Sonra Parçacıkları Temizle
+                    setTimeout(() => {
+                        particleBox.style.opacity = '0';
+                        setTimeout(() => { 
+                            particleBox.style.visibility = 'hidden'; 
+                            particleBox.innerHTML = ''; 
+                        }, 800);
+                    }, 3500);
+
+                }, 100); // Flaş patladıktan hemen sonra değişim
+
+            }, 1200); // Titreme süresi
+        }
+
+        // --- EFEKT FONKSİYONLARI ---
+        function createNeonParticles(container) {
+            container.innerHTML = ''; 
+            for (let i = 0; i < 50; i++) {
+                const p = document.createElement('div');
+                p.classList.add('particle-neon');
+                const size = Math.random() * 8 + 3 + 'px';
+                p.style.width = size; p.style.height = size;
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                p.style.animationDelay = Math.random() * 1 + 's';
+                container.appendChild(p);
+            }
+        }
+
+        function createExplosionParticles() {
+            for(let i=0; i<40; i++) {
+                const p = document.createElement('div');
+                p.classList.add('explosion-particle');
+                document.body.appendChild(p);
+                const x = window.innerWidth / 2; const y = window.innerHeight / 2;
+                p.style.left = x + 'px'; p.style.top = y + 'px';
+                const angle = Math.random() * Math.PI * 2; const velocity = Math.random() * 200 + 50;
+                const tx = Math.cos(angle) * velocity; const ty = Math.sin(angle) * velocity;
+                p.style.transition = 'all 1s ease-out';
+                setTimeout(() => { p.style.transform = `translate(${tx}px, ${ty}px) scale(0)`; p.style.opacity = 0; }, 10);
+                setTimeout(() => p.remove(), 1000);
+            }
+        }
+
+        // --- MODAL FONKSİYONLARI ---
+        function showModal(front, back) {
+            imgFront.src = front;
+            imgBack.src = back;
+            bigCard.classList.remove('flipped'); 
+            modal.classList.add('active'); 
+        }
+
+        function flipCard() {
+            bigCard.classList.toggle('flipped');
+            event.stopPropagation(); 
+        }
+
+        function closeModal(event) {
+            if (event.target === modal) {
+                modal.classList.remove('active');
+            }
+        }
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') modal.classList.remove('active');
+        });
+    </script>
+</body>
+</html>

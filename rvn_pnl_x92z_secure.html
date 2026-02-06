@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raven Yönetim Paneli</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        /* --- GENEL AYARLAR --- */
+        :root { --bg: #0a0a0f; --sidebar: #121218; --card: #181820; --primary: #7c3aed; --danger: #ef4444; --success: #22c55e; --text: #ffffff; --text-gray: #a1a1aa; --border: rgba(255,255,255,0.05); }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; display: flex; min-height: 100vh; }
+
+        /* --- HARİTA CSS --- */
+        #adminMap { height: 500px; width: 100%; border-radius: 12px; border: 2px solid var(--border); margin-bottom: 20px; cursor: crosshair; }
+        .leaflet-container { background: #0a0a0f; }
+
+        /* --- DİĞER CSSLER --- */
+        @keyframes shineMove { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .shiny-text { background: linear-gradient(90deg, var(--role-color) 0%, #ffffff 50%, var(--role-color) 100%); background-size: 200% auto; color: transparent; -webkit-background-clip: text; background-clip: text; animation: shineMove 3s linear infinite; font-weight: 900; letter-spacing: 0.5px; text-shadow: 0 0 15px rgba(255,255,255,0.15); }
+        #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .login-box { background: var(--card); padding: 40px; border-radius: 16px; border: 1px solid var(--border); text-align: center; width: 380px; box-shadow: 0 0 50px rgba(124, 58, 237, 0.1); }
+        .discord-btn { background: #5865F2; color: white; border: none; padding: 15px 25px; border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s; font-size: 1rem; margin-top: 20px; }
+        .sidebar { width: 280px; background: var(--sidebar); border-right: 1px solid var(--border); padding: 30px; display: flex; flex-direction: column; position: fixed; height: 100vh; overflow-y: auto; z-index: 100; }
+        .brand { font-size: 1.5rem; font-weight: 900; letter-spacing: -1px; margin-bottom: 10px; color: #fff; }
+        .role-badge { font-size: 0.75rem; background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 6px; margin-left: 10px; font-weight: 800; vertical-align: middle; border: 1px solid var(--border); }
+        .menu-btn { background: transparent; border: none; width: 100%; display: flex; align-items: center; gap: 15px; padding: 15px; color: var(--text-gray); cursor: pointer; border-radius: 12px; transition: 0.3s; font-family: inherit; font-size: 0.95rem; margin-bottom: 5px; text-align: left; }
+        .menu-btn:hover, .menu-btn.active { background: rgba(124, 58, 237, 0.1); color: #fff; }
+        .menu-btn.active { border-left: 3px solid var(--primary); }
+        .restricted-item { display: none; } 
+        .main-content { margin-left: 280px; flex-grow: 1; padding: 40px; width: 100%; }
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        h2.page-title { margin-bottom: 25px; font-size: 1.5rem; border-left: 4px solid var(--primary); padding-left: 15px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; color: var(--text-gray); margin-bottom: 8px; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; }
+        input, select, textarea { width: 100%; background: #0f0f13; border: 1px solid var(--border); padding: 15px; color: white; border-radius: 8px; font-family: inherit; }
+        input:focus, textarea:focus, select:focus { outline: 1px solid var(--primary); border-color: var(--primary); }
+        .btn-action { background: var(--primary); color: white; border: none; padding: 12px 25px; border-radius: 8px; font-weight: 700; cursor: pointer; float: right; transition: 0.2s; }
+        .data-card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 15px; padding: 20px; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #0f0f13; margin-bottom: 10px; border-radius: 8px; border: 1px solid var(--border); }
+        .btn-delete { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px solid var(--danger); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; color: var(--text-gray); padding: 15px; font-size: 0.75rem; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.02); font-size: 0.9rem; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Map Mod Seçici */
+        .map-mode-selector { display: flex; gap: 10px; margin-bottom: 15px; }
+        .map-mode-btn { flex: 1; padding: 10px; background: #1a1a20; border: 1px solid #333; color: #aaa; cursor: pointer; border-radius: 8px; font-weight: 700; transition:0.3s; }
+        .map-mode-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <div class="brand">RAVEN <span>PANEL</span></div>
+            <p style="color:#666; font-size:0.8rem; margin-bottom:20px;">Sadece yetkilendirilmiş personel erişebilir.</p>
+            <button id="discordLoginBtn" class="discord-btn"><i class="fa-brands fa-discord"></i> Discord ile Giriş</button>
+            <p id="login-error" style="color: var(--danger); margin-top: 15px; display: none;">Erişim Reddedildi!</p>
+        </div>
+    </div>
+
+    <div id="panel-interface" style="display: none; width: 100%;">
+        
+        <div class="sidebar">
+            <div class="brand">RAVEN<span class="role-badge" id="myRoleBadge">YETKİLİ</span></div>
+            <div style="padding:0 0 20px 0; font-size:0.8rem; color:#666;"><span id="adminNameDisplay" style="color:#fff;">Kullanıcı</span></div>
+            
+            <button class="menu-btn restricted-item" onclick="openTab('haber-yonetim', this)" id="menu-news"><i class="fa-solid fa-newspaper"></i> Haber Yönetimi</button>
+            <button class="menu-btn restricted-item" onclick="openTab('root-yonetim', this)" id="menu-root"><i class="fa-solid fa-user-lock" style="color:#fbbf24;"></i> YETKİLİ ATAMA</button>
+            <button class="menu-btn restricted-item" onclick="openTab('site-ekip', this)" id="menu-team"><i class="fa-solid fa-users-gear" style="color:#3b82f6;"></i> SİTE EKİP VİTRİNİ</button>
+            <button class="menu-btn restricted-item" onclick="openTab('harita-yonetim', this)" id="menu-map"><i class="fa-solid fa-map-location-dot" style="color:#22c55e;"></i> HARİTA YÖNETİMİ</button>
+            <button class="menu-btn restricted-item" onclick="openTab('oyuncu-yonetim', this)" id="menu-players"><i class="fa-solid fa-users"></i> Oyuncu Yönetimi</button>
+            <button class="menu-btn restricted-item" onclick="openTab('log-kayitlari', this)" id="menu-logs"><i class="fa-solid fa-list-ul"></i> İşlem Kayıtları</button>
+            <button class="menu-btn restricted-item" onclick="openTab('galeri-yonetim', this)" id="menu-gallery"><i class="fa-solid fa-images"></i> Galeri Yönetimi</button>
+            <button class="menu-btn restricted-item" onclick="openTab('update-yonetim', this)" id="menu-updates"><i class="fa-solid fa-bell"></i> Güncellemeler</button>
+            <button class="menu-btn restricted-item" onclick="openTab('hafta-karti', this)" id="menu-weekly"><i class="fa-solid fa-star"></i> Haftanın Kartı</button>
+            <button class="menu-btn restricted-item" onclick="openTab('kart-havuzu', this)" id="menu-cards"><i class="fa-solid fa-layer-group"></i> Kart Havuzu</button>
+
+            <div style="margin-top: auto;"><button class="menu-btn" onclick="logout()" style="color: var(--danger);"><i class="fa-solid fa-power-off"></i> Çıkış Yap</button></div>
+        </div>
+
+        <div class="main-content">
+
+            <div id="root-yonetim" class="tab-content">
+                <h2 class="page-title">Panel Erişim Yetkilisi Ata</h2>
+                <div class="data-card">
+                    <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:10px;">
+                        <input type="text" id="panelUserId" placeholder="Discord ID">
+                        <select id="panelUserRole"><option value="MANAGEMENT">MANAGEMENT</option><option value="CARD_EDITOR">KART YETKİLİSİ</option><option value="REPORTER">MUHABİR</option></select>
+                        <button onclick="addPanelUser()" class="btn-action" style="width:100%;">YETKİ VER</button>
+                    </div>
+                </div>
+                <div class="data-card"><h4>Mevcut Yetkililer</h4><div id="panel-users-list" style="margin-top:10px;"></div></div>
+            </div>
+
+            <div id="site-ekip" class="tab-content">
+                <h2 class="page-title">Web Sitesi Ekip Vitrini</h2>
+                <div class="data-card">
+                    <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:10px;">
+                        <input type="text" id="teamMemberId" placeholder="Discord ID">
+                        <select id="teamMemberRole"><option value="FOUNDER">FOUNDER</option><option value="MANAGEMENT">MANAGEMENT</option><option value="SUPERVISOR">SUPERVISOR</option><option value="ADMIN">ADMIN</option><option value="SUPPORT">SUPPORT</option></select>
+                        <button onclick="addPublicTeamMember()" class="btn-action" style="width:100%;">LİSTEYE EKLE</button>
+                    </div>
+                </div>
+                <div class="data-card"><h4>Vitrin Listesi</h4><div id="public-team-list" style="margin-top:10px;"></div></div>
+            </div>
+
+            <div id="haber-yonetim" class="tab-content">
+                <h2 class="page-title">Haber Merkezi</h2>
+                <div class="data-card">
+                    <div class="form-group"><input type="text" id="newsTitle" placeholder="Haber Başlığı"></div>
+                    <div class="form-group"><select id="newsCat"><option value="gundem">Gündem</option><option value="sondakika">Son Dakika</option><option value="spor">Spor</option><option value="magazin">Magazin</option></select></div>
+                    <div class="form-group"><textarea id="newsDesc" placeholder="Detay..."></textarea></div>
+                    <div class="form-group"><input type="text" id="newsImg" placeholder="Resim URL"></div>
+                    <button id="addNewsBtn" class="btn-action">YAYINLA</button><div style="clear:both;"></div>
+                </div>
+                <div class="data-card"><div id="news-list-container"></div></div>
+            </div>
+
+            <div id="harita-yonetim" class="tab-content">
+                <h2 class="page-title" style="border-color:#22c55e;">Harita Yönetimi</h2>
+                
+                <div class="map-mode-selector">
+                    <button class="map-mode-btn active" onclick="setAdminMapMode('blip')" id="btnAdminModeBlip">📍 BLIP EKLE</button>
+                    <button class="map-mode-btn" onclick="setAdminMapMode('zone')" id="btnAdminModeZone">🛑 ZONE ÇİZ</button>
+                </div>
+
+                <div id="adminMap"></div>
+                <div style="font-size:0.8rem; color:#aaa; margin-bottom:15px; text-align:center;">
+                    <span id="map-hint">Haritada bir yere tıkla.</span>
+                </div>
+
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                    <div class="data-card" id="form-blip">
+                        <h4>Blip Bilgileri</h4>
+                        <div class="form-group"><input type="text" id="mapBlipName" placeholder="Blip İsmi (Örn: LSPD)"></div>
+                        <div class="form-group"><input type="text" id="mapBlipDesc" placeholder="Açıklama (Opsiyonel)"></div>
+                        <div class="form-group"><input type="text" id="mapBlipIcon" placeholder="İkon URL (png)" value="https://cdn-icons-png.flaticon.com/512/684/684908.png"></div>
+                        <div class="form-group" style="display:flex; gap:10px;">
+                            <input type="text" id="mapBlipY" placeholder="Y (Tıkla Dolsun)" readonly style="background:#222; color:#7c3aed; cursor:not-allowed;">
+                            <input type="text" id="mapBlipX" placeholder="X (Tıkla Dolsun)" readonly style="background:#222; color:#7c3aed; cursor:not-allowed;">
+                        </div>
+                        <button onclick="saveMapBlip()" class="btn-action" style="width:100%; background:#7c3aed;">BLIP KAYDET</button>
+                    </div>
+
+                    <div class="data-card" id="form-zone" style="display:none;">
+                        <h4>Bölge Bilgileri</h4>
+                        <div class="form-group"><input type="text" id="mapZoneName" placeholder="Bölge İsmi (Örn: Ballas)"></div>
+                        <div class="form-group"><input type="color" id="mapZoneColor" value="#ef4444" style="height:40px; padding:2px;"></div>
+                        <div class="form-group">
+                            <textarea id="mapZoneCoords" placeholder="Haritada çizim yapınca burası otomatik dolacak..." readonly style="height:80px; font-family:monospace; font-size:0.7rem; background:#222; color:#22c55e;"></textarea>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button onclick="resetAdminDrawing()" style="flex:1; padding:10px; background:#333; border:none; color:white; border-radius:6px; cursor:pointer;">ÇİZİMİ SİL</button>
+                            <button onclick="saveMapZone()" class="btn-action" style="flex:1; background:#ef4444;">ZONE KAYDET</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="data-card">
+                    <h4>Mevcut İşaretlemeler</h4>
+                    <div id="map-list-container" style="margin-top:15px;">Yükleniyor...</div>
+                </div>
+            </div>
+
+            <div id="oyuncu-yonetim" class="tab-content">
+                <h2 class="page-title">Oyuncu İşlemleri</h2>
+                <div class="data-card">
+                    <input type="text" id="targetId" placeholder="Discord ID" style="margin-bottom:10px;">
+                    <div style="display:flex; gap:10px;"><input type="number" id="packAmount" value="1" style="width:80px;"><button onclick="grantPack()" class="btn-action" style="float:none;">PAKET VER</button></div>
+                    <button onclick="viewAlbum()" style="width:100%; margin-top:10px; padding:10px; background:#333; color:white; border:none; border-radius:6px; cursor:pointer;">Albümü Gör</button>
+                </div>
+                <div id="albumViewer" style="display:none;" class="data-card"><div id="viewerGrid" class="viewer-grid"></div></div>
+            </div>
+            <div id="log-kayitlari" class="tab-content"><h2 class="page-title">İşlem Kayıtları</h2><div class="data-card"><table id="logTable"><thead><tr><th>Tarih</th><th>Yetkili</th><th>Yetki</th><th>İşlem</th><th>Detay</th></tr></thead><tbody id="logTableBody"></tbody></table></div></div>
+            <div id="galeri-yonetim" class="tab-content"><h2 class="page-title">Galeri</h2><div class="data-card"><input type="text" id="galleryImgUrl" placeholder="URL"><button id="addGalleryBtn" class="btn-action" style="margin-top:10px;">EKLE</button><div style="clear:both;"></div></div><div class="data-card"><div id="gallery-list-container"></div></div></div>
+            <div id="update-yonetim" class="tab-content"><h2 class="page-title">Güncellemeler</h2><div class="data-card"><input type="text" id="updTitle" placeholder="Başlık"><textarea id="updDesc" placeholder="Notlar..." style="margin-top:10px;"></textarea><button id="addUpdateBtn" class="btn-action" style="margin-top:10px;">DUYUR</button><div style="clear:both;"></div></div><div class="data-card"><div id="updates-list-container"></div></div></div>
+            <div id="hafta-karti" class="tab-content"><h2 class="page-title">Haftanın Kartı</h2><div class="data-card"><input type="text" id="wcName" placeholder="İsim"><input type="text" id="wcImg" placeholder="Resim URL" style="margin-top:10px;"><select id="wcRarity" style="margin-top:10px;"><option value="legendary">Efsanevi</option><option value="rare">Nadir</option></select><button id="setWeeklyBtn" class="btn-action" style="margin-top:10px;">KAYDET</button><div style="clear:both;"></div></div></div>
+            <div id="kart-havuzu" class="tab-content"><h2 class="page-title">Kart Havuzu</h2><div class="data-card"><input type="text" id="cardPoolName" placeholder="İsim"><input type="text" id="cardPoolImg" placeholder="Resim URL" style="margin-top:10px;"><select id="cardPoolRarity" style="margin-top:10px;"><option value="common">Sıradan</option><option value="rare">Nadir</option><option value="legendary">Efsanevi</option></select><button id="addCardToPoolBtn" class="btn-action" style="margin-top:10px;">EKLE</button><div style="clear:both;"></div></div><div class="data-card"><div id="card-pool-list"></div></div></div>
+
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, push, onValue, remove, set, get, runTransaction, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        // FIREBASE SETUP
+        const firebaseConfig = { apiKey: "AIzaSyB_j3eAIKfKTLE9_hvHlKsDYb3qz8S3tWc", authDomain: "raven-78bff.firebaseapp.com", databaseURL: "https://raven-78bff-default-rtdb.europe-west1.firebasedatabase.app", projectId: "raven-78bff", storageBucket: "raven-78bff.firebasestorage.app", messagingSenderId: "779336991674", appId: "1:779336991674:web:fa171e008e14a683fc5383", measurementId: "G-GMD7YKD756" };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // AUTH & ROLES
+        const CLIENT_ID = "1458757371819069450";
+        let REDIRECT_URI = (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") ? "http://127.0.0.1:5500/rvn_pnl_x92z_secure.html" : "https://dulcet-lily-07a429.netlify.app/rvn_pnl_x92z_secure.html";
+        const ROOT_USERS = { "906876769230012416": { name: "ALLEN", label: "DEVELOPER", color: "#a855f7" }, "681923652479877160": { name: "HAN", label: "FOUNDER", color: "#ffffff" }, "295499121089839106": { name: "EDO", label: "MANAGEMENT", color: "#ef4444" } };
+        const PANEL_ROLES = { "MANAGEMENT": { label: "MANAGEMENT", color: "#ef4444", access: ["all"] }, "CARD_EDITOR": { label: "KARTÇI", color: "#a855f7", access: ["cards"] }, "REPORTER": { label: "MUHABİR", color: "#fbbf24", access: ["news"] } };
+        const PUBLIC_ROLES = { "FOUNDER": { color: "#ffffff", weight: 5 }, "MANAGEMENT": { color: "#ef4444", weight: 4 }, "SUPERVISOR": { color: "#3b82f6", weight: 3 }, "ADMIN": { color: "#eab308", weight: 2 }, "SUPPORT": { color: "#22c55e", weight: 1 } };
+        let currentUser = null, isRoot = false, currentRole = null;
+
+        // AUTH LOGIC
+        async function checkAuth() {
+            const fragment = new URLSearchParams(window.location.hash.slice(1));
+            const token = fragment.get('access_token');
+            if (token) fetch('https://discord.com/api/users/@me', { headers: { authorization: `Bearer ${token}` } }).then(res => res.json()).then(async (user) => { await attemptLogin(user); window.history.pushState({}, document.title, window.location.pathname); });
+            else { const stored = localStorage.getItem('rvn_pnl_user'); if (stored) await attemptLogin(JSON.parse(stored)); }
+        }
+        async function attemptLogin(user) {
+            let roleInfo = null, customName = null;
+            if (ROOT_USERS[user.id]) { isRoot = true; customName = ROOT_USERS[user.id].name; currentRole = "ROOT"; roleInfo = { label: ROOT_USERS[user.id].label, color: ROOT_USERS[user.id].color, access: ["root", "all"] }; }
+            else { const snap = await get(ref(db, `admin_users/${user.id}`)); if (snap.exists()) { const roleKey = snap.val().role; if (PANEL_ROLES[roleKey]) { currentRole = roleKey; roleInfo = PANEL_ROLES[roleKey]; update(ref(db, `admin_users/${user.id}`), { username: user.username, avatar: user.avatar || "", last_login: Date.now() }); } } }
+            if (roleInfo) { currentUser = user; localStorage.setItem('rvn_pnl_user', JSON.stringify(user)); initUI(user, roleInfo, customName); initAdminMap(); } else { document.getElementById('login-error').style.display = 'block'; localStorage.removeItem('rvn_pnl_user'); }
+        }
+        function initUI(user, roleInfo, customName) {
+            document.getElementById('login-screen').style.display = 'none'; document.getElementById('panel-interface').style.display = 'flex';
+            document.getElementById('adminNameDisplay').innerText = customName || user.username;
+            const badge = document.getElementById('myRoleBadge'); badge.innerText = roleInfo.label; badge.style.setProperty('--role-color', roleInfo.color); badge.classList.add('shiny-text');
+            document.querySelectorAll('.restricted-item').forEach(el => el.style.display = 'none');
+            const access = roleInfo.access;
+            if (access.includes("root") || access.includes("all") || access.includes("news")) { document.getElementById('menu-news').style.display = 'flex'; if (!access.includes("all")) openTab('haber-yonetim', document.getElementById('menu-news')); else openTab('haber-yonetim', document.getElementById('menu-news')); }
+            if (access.includes("root") || access.includes("all")) document.getElementById('menu-map').style.display = 'flex';
+            if (access.includes("root")) document.getElementById('menu-root').style.display = 'flex'; 
+            if (access.includes("root") || access.includes("all")) document.getElementById('menu-team').style.display = 'flex';
+            if (access.includes("all")) { document.getElementById('menu-players').style.display = 'flex'; document.getElementById('menu-logs').style.display = 'flex'; document.getElementById('menu-gallery').style.display = 'flex'; document.getElementById('menu-updates').style.display = 'flex'; document.getElementById('menu-weekly').style.display = 'flex'; document.getElementById('menu-cards').style.display = 'flex'; }
+            else if (access.includes("cards")) { document.getElementById('menu-weekly').style.display = 'flex'; document.getElementById('menu-cards').style.display = 'flex'; openTab('hafta-karti', document.getElementById('menu-weekly')); }
+        }
+
+        // --- HARİTA ENTEGRASYONU (DÜZELTİLDİ) ---
+        let adminMap = null;
+        let adminMapMode = 'blip';
+        let adminDrawnPoints = [];
+        let adminTempItems = [];
+        let currentTempMarker = null;
+
+        function initAdminMap() {
+            if(adminMap) return;
+            const bounds = [[0,0], [2048,2048]];
+            
+            // MAP OLUŞTURMA (attributionControl: false ile yazıyı kaldırdık)
+            adminMap = L.map('adminMap', { crs: L.CRS.Simple, minZoom: -1, maxZoom: 3, zoomControl: false, attributionControl: false });
+            L.imageOverlay('GTAV_ATLUS_2048x2048.png', bounds).addTo(adminMap);
+            adminMap.fitBounds(bounds);
+
+            // Mevcut verileri yükle (Görsel referans için)
+            onValue(ref(db, 'map_blips'), (s) => { if(s.val()) Object.values(s.val()).forEach(b => { L.marker([b.y, b.x], {icon: L.icon({iconUrl: b.icon, iconSize:[24,24]})}).addTo(adminMap).bindPopup(b.name); })});
+            onValue(ref(db, 'map_zones'), (s) => { if(s.val()) Object.values(s.val()).forEach(z => { L.polygon(z.coords, {color: z.color}).addTo(adminMap).bindPopup(z.name); })});
+
+            // Tıklama Olayı (Çizim ve Seçim)
+            adminMap.on('click', function(e) {
+                const y = parseFloat(e.latlng.lat.toFixed(1));
+                const x = parseFloat(e.latlng.lng.toFixed(1));
+
+                if (adminMapMode === 'blip') {
+                    // BLIP MODU:
+                    // 1. Önceki geçici marker'ı sil
+                    if(currentTempMarker) adminMap.removeLayer(currentTempMarker);
+                    
+                    // 2. Yeni geçici marker ekle (Görsel Geri Bildirim)
+                    currentTempMarker = L.marker([y, x]).addTo(adminMap).bindPopup("Seçilen Konum").openPopup();
+
+                    // 3. Inputları doldur
+                    document.getElementById('mapBlipY').value = y;
+                    document.getElementById('mapBlipX').value = x;
+                } 
+                else if (adminMapMode === 'zone') {
+                    // ZONE MODU:
+                    adminDrawnPoints.push([y, x]);
+                    const dot = L.circleMarker([y, x], {radius: 3, color: '#fff'}).addTo(adminMap); adminTempItems.push(dot);
+                    if (adminDrawnPoints.length > 1) { const line = L.polyline(adminDrawnPoints, {color: document.getElementById('mapZoneColor').value}).addTo(adminMap); adminTempItems.push(line); }
+                    document.getElementById('mapZoneCoords').value = JSON.stringify(adminDrawnPoints);
+                }
+            });
+        }
+
+        window.setAdminMapMode = function(mode) {
+            adminMapMode = mode;
+            document.getElementById('btnAdminModeBlip').classList.toggle('active', mode === 'blip');
+            document.getElementById('btnAdminModeZone').classList.toggle('active', mode === 'zone');
+            document.getElementById('form-blip').style.display = mode === 'blip' ? 'block' : 'none';
+            document.getElementById('form-zone').style.display = mode === 'zone' ? 'block' : 'none';
+            document.getElementById('map-hint').innerText = mode === 'blip' ? "Haritaya tıkla, işaretle ve kaydet." : "Haritaya tıklayarak alanın köşelerini belirle.";
+            window.resetAdminDrawing();
+        }
+
+        window.resetAdminDrawing = function() {
+            adminDrawnPoints = [];
+            adminTempItems.forEach(i => adminMap.removeLayer(i));
+            adminTempItems = [];
+            if(currentTempMarker) adminMap.removeLayer(currentTempMarker); currentTempMarker = null;
+            document.getElementById('mapZoneCoords').value = '';
+            document.getElementById('mapBlipY').value = ''; document.getElementById('mapBlipX').value = '';
+        }
+
+        window.saveMapBlip = function() {
+            const name = document.getElementById('mapBlipName').value;
+            const desc = document.getElementById('mapBlipDesc').value;
+            const icon = document.getElementById('mapBlipIcon').value;
+            const y = parseFloat(document.getElementById('mapBlipY').value);
+            const x = parseFloat(document.getElementById('mapBlipX').value);
+            if(name && !isNaN(y)) {
+                push(ref(db, 'map_blips'), { name, desc, icon, y, x }).then(()=>{ alert("Blip Kaydedildi!"); logAction("HARITA", "Blip: "+name); window.setAdminMapMode('blip'); });
+            } else alert("Eksik bilgi! Haritaya tıkladın mı?");
+        }
+
+        window.saveMapZone = function() {
+            const name = document.getElementById('mapZoneName').value;
+            const color = document.getElementById('mapZoneColor').value;
+            const coordsStr = document.getElementById('mapZoneCoords').value;
+            if(name && coordsStr) {
+                push(ref(db, 'map_zones'), { name, color, coords: JSON.parse(coordsStr) }).then(()=>{ alert("Zone Kaydedildi!"); logAction("HARITA", "Zone: "+name); window.resetAdminDrawing(); });
+            } else alert("Çizim yapmadın!");
+        }
+
+        // --- DİĞER FONKSİYONLAR ---
+        async function getProfileOrAsk(id) {
+            let profile = { username: "Bilinmeyen", avatar: "" };
+            try { const r = await fetch(`https://api.lanyard.rest/v1/users/${id}`); const j = await r.json(); if (j.success) profile = j.data.discord_user; else throw new Error(); } 
+            catch (e) { const m = prompt(`Bulunamadı (${id}). İsim:`); if(m) { profile.username = m; profile.avatar = ""; } else return null; }
+            return profile;
+        }
+        window.addPanelUser = async function() { if (!isRoot) return alert("Yetkisiz!"); const id = document.getElementById('panelUserId').value; const role = document.getElementById('panelUserRole').value; if(!id) return; const p = await getProfileOrAsk(id); if(p) { await set(ref(db, `admin_users/${id}`), { id, role, username: p.username, avatar: p.avatar, added_by: currentUser.username }); alert("Eklendi"); logAction("PANEL_EKLE", p.username); } }
+        window.addPublicTeamMember = async function() { if (!isRoot && currentRole !== 'MANAGEMENT') return alert("Yetkisiz!"); const id = document.getElementById('teamMemberId').value; const role = document.getElementById('teamMemberRole').value; if(!id) return; const p = await getProfileOrAsk(id); if(p) { await set(ref(db, `public_team/${id}`), { id, role, username: p.username, avatar: p.avatar }); alert("Eklendi"); logAction("VITRIN_EKLE", p.username); } }
+        
+        // Listeler ve Silme
+        if(true) {
+            const createList = (refName, elId, renderFunc) => onValue(ref(db, refName), (s) => { const d = document.getElementById(elId); d.innerHTML=""; if(s.val()) Object.entries(s.val()).forEach(([k,v]) => d.innerHTML += renderFunc(k,v)); });
+            createList('admin_users', 'panel-users-list', (k,v) => `<div class="list-item"><span>${v.username} (${v.role})</span>${isRoot?`<button class="btn-delete" onclick="removeData('admin_users','${k}')">SİL</button>`:''}</div>`);
+            createList('public_team', 'public-team-list', (k,v) => `<div class="list-item"><span>${v.username}</span>${(isRoot||currentRole==='MANAGEMENT')?`<button class="btn-delete" onclick="removeData('public_team','${k}')">SİL</button>`:''}</div>`);
+            createList('map_blips', 'map-list-container', (k,v) => `<div class="list-item"><span>📍 ${v.name}</span><button class="btn-delete" onclick="removeData('map_blips','${k}')">SİL</button></div>`);
+            onValue(ref(db,'map_zones'),(s)=>{ if(s.val()) Object.entries(s.val()).forEach(([k,v])=>{ document.getElementById('map-list-container').innerHTML+=`<div class="list-item"><span style="color:${v.color}">🛑 ${v.name}</span><button class="btn-delete" onclick="removeData('map_zones','${k}')">SİL</button></div>`; })});
+        }
+
+        // --- CRUD SHORTCUTS ---
+        window.grantPack = function() { const id = document.getElementById('targetId').value; runTransaction(ref(db, `users/${id}/extra_packs`), (c)=>(c||0)+1).then(()=>alert("Verildi")); }
+        window.removeData = function(path, id) { if(confirm("Silinecek?")) remove(ref(db, `${path}/${id}`)).then(()=>logAction("SILME", path)); }
+        function logAction(act, det) { if(currentUser) push(ref(db, 'admin_logs'), { admin: currentUser.username, role: isRoot?"ROOT":"YETKILI", action: act, details: det, timestamp: Date.now(), date: new Date().toLocaleString() }); }
+        onValue(ref(db,'admin_logs'),(s)=>{ const b=document.getElementById('logTableBody'); b.innerHTML=""; if(s.val()) Object.values(s.val()).reverse().slice(0,50).forEach(l=>{ b.innerHTML+=`<tr><td>${l.date}</td><td>${l.admin}</td><td>${l.role}</td><td>${l.action}</td><td style="color:#aaa">${l.details}</td></tr>`}) });
+        
+        // News, Gallery, Update, Weekly, Cards listeners...
+        document.getElementById('addNewsBtn').addEventListener('click', () => { const t = document.getElementById('newsTitle').value; const c = document.getElementById('newsCat').value; const d = document.getElementById('newsDesc').value; const i = document.getElementById('newsImg').value; if(t) { push(ref(db, 'news'), { title: t, category: c, desc: d, image: i, date: new Date().toLocaleDateString(), timestamp: Date.now() }).then(() => { alert("Haber Eklendi"); logAction("HABER", t); }); } }); onValue(ref(db, 'news'), (s) => { const d = document.getElementById('news-list-container'); d.innerHTML = ""; if (s.val()) Object.entries(s.val()).reverse().forEach(([k, v]) => d.innerHTML += `<div class="list-item"><span>[${v.category?.toUpperCase()||'GENEL'}] ${v.title}</span><button class="btn-delete" onclick="removeData('news','${k}')">SİL</button></div>`); });
+        document.getElementById('addGalleryBtn').addEventListener('click', () => { const u = document.getElementById('galleryImgUrl').value; if (u) { push(ref(db, 'gallery'), { url: u, timestamp: Date.now() }).then(() => { alert("Fotoğraf Eklendi"); logAction("GALERI", "Yeni Foto"); document.getElementById('galleryImgUrl').value=""; }); } }); onValue(ref(db, 'gallery'), (s) => { const d = document.getElementById('gallery-list-container'); d.innerHTML = ""; if (s.val()) Object.entries(s.val()).reverse().forEach(([k, v]) => d.innerHTML += `<div class="list-item"><img src="${v.url}"><button class="btn-delete" onclick="removeData('gallery', '${k}')">SİL</button></div>`); });
+        document.getElementById('addUpdateBtn').addEventListener('click', () => { const t = document.getElementById('updTitle').value; const d = document.getElementById('updDesc').value; if (t) { push(ref(db, 'updates'), { title: t, desc: d, date: new Date().toLocaleDateString() }).then(() => { alert("Güncelleme Yayınlandı"); logAction("UPDATE", t); }); } }); onValue(ref(db, 'updates'), (s) => { const d = document.getElementById('updates-list-container'); d.innerHTML = ""; if (s.val()) Object.entries(s.val()).reverse().forEach(([k, v]) => d.innerHTML += `<div class="list-item"><span>${v.title}</span><button class="btn-delete" onclick="removeData('updates', '${k}')">SİL</button></div>`); });
+        document.getElementById('setWeeklyBtn').addEventListener('click', () => { const n = document.getElementById('wcName').value; const i = document.getElementById('wcImg').value; const r = document.getElementById('wcRarity').value; if (n) { set(ref(db, 'weekly_card'), { name: n, image: i, rarity: r }).then(() => { alert("Kaydedildi"); logAction("HAFTA_KARTI", n); }); } });
+        document.getElementById('addCardToPoolBtn').addEventListener('click', () => { const n = document.getElementById('cardPoolName').value; const i = document.getElementById('cardPoolImg').value; const r = document.getElementById('cardPoolRarity').value; if (n) { push(ref(db, 'cards'), { name: n, image: i, rarity: r }).then(() => { alert("Havuza Eklendi"); logAction("KART_HAVUZ", n); }); } }); onValue(ref(db, 'cards'), (s) => { const d = document.getElementById('card-pool-list'); d.innerHTML = ""; if (s.val()) Object.entries(s.val()).reverse().forEach(([k, v]) => { let c = v.rarity === 'legendary' ? '#fbbf24' : '#999'; d.innerHTML += `<div class="list-item"><div style="color:${c}">${v.name}</div><button class="btn-delete" onclick="removeData('cards', '${k}')">SİL</button></div>`; }); });
+
+        window.openTab = function(id, btn) { 
+            document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active')); 
+            document.querySelectorAll('.menu-btn').forEach(b=>b.classList.remove('active')); 
+            document.getElementById(id).classList.add('active'); 
+            btn.classList.add('active');
+            if(id === 'harita-yonetim' && adminMap) { setTimeout(() => { adminMap.invalidateSize(); }, 200); }
+        }
+        
+        document.getElementById('discordLoginBtn').addEventListener('click', () => window.location.href=`https://discord.com/api/oauth2/authorize?client_id=${CLIENT_ID}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=token&scope=identify`);
+        window.logout = function() { localStorage.removeItem('rvn_pnl_user'); location.reload(); }
+        window.onload = checkAuth;
+    </script>
+</body>
+</html>

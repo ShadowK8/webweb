@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weazel News - Raven Roleplay</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root { --bg: #0a0a0f; --sidebar: #121218; --card: #181820; --modal-bg: #13131a; --primary: #ef4444; --text: #ffffff; --text-gray: #a1a1aa; --border: rgba(255, 255, 255, 0.08); }
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+        body { background-color: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; overflow-x: hidden; display: flex; min-height: 100vh; background-image: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.9)), url('arkaplan.png'); background-size: cover; background-position: center; background-attachment: fixed; background-repeat: no-repeat; }
+        
+        .sidebar { width: 280px; background: rgba(18, 18, 24, 0.95); border-right: 1px solid var(--border); padding: 30px; display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; backdrop-filter: blur(10px); }
+        .brand { font-size: 1.8rem; font-weight: 900; letter-spacing: -1px; margin-bottom: 40px; color: #fff; text-decoration: none; display: flex; gap:5px;}
+        .brand span { color: var(--primary); }
+        .menu-item { display: flex; align-items: center; gap: 15px; padding: 15px; color: var(--text-gray); text-decoration: none; border-radius: 12px; transition: 0.3s; margin-bottom: 5px; cursor: pointer; font-weight: 600; }
+        .menu-item:hover, .menu-item.active { background: rgba(239, 68, 68, 0.1); color: var(--text); }
+        .menu-badge { margin-left: auto; background: #222; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; }
+        
+        .main-content { margin-left: 280px; flex-grow: 1; padding: 40px; max-width: 1400px; }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+        .live-badge { background: rgba(239, 68, 68, 0.2); color: var(--primary); padding: 5px 15px; border-radius: 20px; font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; gap: 8px; }
+        .live-dot { width: 8px; height: 8px; background: var(--primary); border-radius: 50%; animation: pulse 1.5s infinite; }
+        
+        .hero-news { width: 100%; height: 500px; border-radius: 24px; overflow: hidden; position: relative; margin-bottom: 50px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); display: none; cursor: pointer; border: 1px solid var(--border); transition: 0.3s; }
+        .hero-news:hover { transform: scale(1.01); border-color: var(--primary); }
+        .hero-news img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+        .hero-overlay { position: absolute; bottom: 0; left: 0; width: 100%; background: linear-gradient(to top, #000 20%, transparent); padding: 50px; }
+        .tag { background: var(--primary); color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; margin-bottom: 15px; display: inline-block; }
+        .hero-title { font-size: 3rem; font-weight: 900; margin-bottom: 15px; line-height: 1.1; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .hero-meta { color: #ccc; font-size: 1rem; font-weight: 500; }
+        
+        .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 35px; }
+        .news-card { background: rgba(24, 24, 32, 0.8); border-radius: 20px; overflow: hidden; transition: all 0.4s ease; border: 1px solid var(--border); cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,0.2); display: flex; flex-direction: column; backdrop-filter: blur(5px); }
+        .news-card:hover { transform: translateY(-8px); border-color: rgba(255,255,255,0.3); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        .card-img { height: 240px; width: 100%; overflow: hidden; position: relative; }
+        .card-img img { width: 100%; height: 100%; object-fit: cover; transition: 0.5s; }
+        .news-card:hover .card-img img { transform: scale(1.08); }
+        .card-content { padding: 30px; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-cat { color: var(--primary); font-size: 0.85rem; font-weight: 800; text-transform: uppercase; margin-bottom: 12px; display: block; letter-spacing: 0.5px;}
+        .card-title { font-size: 1.4rem; font-weight: 800; margin-bottom: 12px; line-height: 1.3; }
+        .card-desc { color: var(--text-gray); font-size: 1rem; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex-grow: 1; }
+        .card-footer { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; color: #666; }
+        .read-more { color: var(--primary); font-weight: 700; display: flex; align-items: center; gap: 5px; transition: 0.3s; }
+        .news-card:hover .read-more { gap: 10px; }
+        .loading { color: #fff; text-align: center; margin-top: 50px; font-size: 1.2rem; }
+        
+        .news-modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(8px); padding: 20px; }
+        .news-modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
+        .news-modal-content { background: var(--modal-bg); width: 100%; max-width: 900px; max-height: 95vh; border-radius: 24px; border: 1px solid var(--border); overflow-y: auto; position: relative; box-shadow: 0 30px 60px rgba(0,0,0,0.5); }
+        .close-modal { position: absolute; top: 20px; right: 25px; font-size: 1.5rem; cursor: pointer; z-index: 10; color: #fff; background: rgba(0,0,0,0.5); width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition:0.3s; border: 1px solid var(--border); }
+        .close-modal:hover { background: var(--primary); border-color: var(--primary); transform: rotate(90deg); }
+        .modal-hero-img { width: 100%; height: 400px; object-fit: cover; }
+        .modal-body { padding: 50px; }
+        .modal-title { font-size: 2.5rem; font-weight: 900; margin: 15px 0; line-height: 1.1; }
+        .modal-desc { font-size: 1.15rem; line-height: 1.8; color: #ccc; white-space: pre-wrap; margin-top: 30px;}
+        
+        @media (max-width: 1024px) { .sidebar { display: none; } .main-content { margin-left: 0; padding: 20px; } .news-grid { grid-template-columns: 1fr; } .hero-title { font-size: 2rem; } }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="newsModal" class="news-modal-overlay">
+        <div class="news-modal-content">
+            <span class="close-modal" onclick="window.closeNewsModal()"><i class="fa-solid fa-xmark"></i></span>
+            <img id="modalImg" src="" alt="News Image" class="modal-hero-img">
+            <div class="modal-body">
+                <span id="modalCat" class="card-cat" style="font-size: 1rem;">KATEGORİ</span>
+                <h1 id="modalTitle" class="modal-title">Haber Başlığı</h1>
+                <div id="modalDate" style="color:#888; font-size:1rem; font-weight: 500; display:flex; align-items:center; gap:10px;"><i class="fa-regular fa-clock"></i> <span>Tarih</span></div>
+                <div id="modalDesc" class="modal-desc">Haber detayları...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <a href="index.html" class="brand">WEAZEL<span>NEWS</span></a>
+        
+        <div class="menu-item active" onclick="window.filterNews('all', this)">
+            <i class="fa-solid fa-globe"></i> Tüm Haberler
+        </div>
+        <div class="menu-item" onclick="window.filterNews('gundem', this)">
+            <i class="fa-regular fa-newspaper"></i> Gündem
+            <span class="menu-badge" id="count-gundem">0</span>
+        </div>
+        <div class="menu-item" onclick="window.filterNews('sondakika', this)">
+            <i class="fa-solid fa-triangle-exclamation"></i> Son Dakika
+            <span class="menu-badge" id="count-sondakika">0</span>
+        </div>
+        <div class="menu-item" onclick="window.filterNews('spor', this)">
+            <i class="fa-solid fa-basketball"></i> Spor
+            <span class="menu-badge" id="count-spor">0</span>
+        </div>
+        <div class="menu-item" onclick="window.filterNews('magazin', this)">
+            <i class="fa-solid fa-camera-retro"></i> Magazin
+            <span class="menu-badge" id="count-magazin">0</span>
+        </div>
+        
+        <div style="margin-top: auto;">
+            <a href="index.html" class="menu-item"><i class="fa-solid fa-arrow-left"></i> Şehre Dön</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header-bar">
+            <div>
+                <h2 style="font-size: 1.8rem; font-weight: 800;">Los Santos Gündemi</h2>
+                <span style="color: #888; font-size: 1rem;">Halkın sesi, gerçeğin adresi.</span>
+            </div>
+            <div class="live-badge"><div class="live-dot"></div> CANLI YAYIN</div>
+        </div>
+
+        <div id="hero-area"></div>
+
+        <h3 style="margin-bottom: 25px; font-size: 1.5rem; font-weight: 800; border-left: 5px solid var(--primary); padding-left: 20px;">Güncel Akış</h3>
+        
+        <div class="news-grid" id="news-feed">
+            <div class="loading">Haberler sunucudan çekiliyor...</div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB_j3eAIKfKTLE9_hvHlKsDYb3qz8S3tWc",
+            authDomain: "raven-78bff.firebaseapp.com",
+            databaseURL: "https://raven-78bff-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "raven-78bff",
+            storageBucket: "raven-78bff.firebasestorage.app",
+            messagingSenderId: "779336991674",
+            appId: "1:779336991674:web:fa171e008e14a683fc5383",
+            measurementId: "G-GMD7YKD756"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        
+        let allNews = [];
+
+        const newsRef = ref(db, 'news');
+        onValue(newsRef, (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                allNews = Object.values(data).sort((a, b) => b.timestamp - a.timestamp);
+                updateCounts();
+                window.renderNews('all');
+            } else {
+                document.getElementById('news-feed').innerHTML = '<div class="loading">Henüz hiç haber yok.</div>';
+            }
+        });
+
+        window.renderNews = function(filter) {
+            const feed = document.getElementById('news-feed');
+            const hero = document.getElementById('hero-area');
+            if(!feed || !hero) return;
+
+            feed.innerHTML = '';
+            hero.innerHTML = '';
+
+            let filtered = allNews;
+            if (filter !== 'all') {
+                filtered = allNews.filter(item => item.category === filter);
+            }
+
+            if (filtered.length === 0) {
+                feed.innerHTML = '<div class="loading">Bu kategoride haber yok.</div>';
+                return;
+            }
+
+            if (filter === 'all' && filtered.length > 0) {
+                const latest = filtered[0];
+                const catName = latest.category ? latest.category.toUpperCase() : 'GENEL';
+                hero.innerHTML = `
+                    <div class="hero-news" style="display:block" onclick="window.openNewsModal(this.dataset.id)">
+                        <img src="${latest.image}" alt="${latest.title}" onerror="this.src='https://placehold.co/800x450/111/333?text=Resim+Yok'">
+                        <div class="hero-overlay">
+                            <span class="tag" style="background:${getCategoryColor(latest.category)}">${catName}</span>
+                            <div class="hero-title">${latest.title}</div>
+                            <div class="hero-meta">${latest.date} • Weazel News Özel Haber</div>
+                        </div>
+                    </div>
+                `;
+                // Manşet için click event'i manuel ekleyelim (data-id yerine direkt obje referansı)
+                hero.querySelector('.hero-news').onclick = () => window.openNewsModal(latest);
+            }
+
+            filtered.forEach(news => {
+                const catName = news.category ? news.category.toUpperCase() : 'GENEL';
+                const card = document.createElement('div');
+                card.className = 'news-card';
+                card.innerHTML = `
+                    <div class="card-img">
+                        <img src="${news.image}" alt="${news.title}" onerror="this.src='https://placehold.co/800x450/111/333?text=Resim+Yok'">
+                    </div>
+                    <div class="card-content">
+                        <span class="card-cat" style="color:${getCategoryColor(news.category)}">${catName}</span>
+                        <div class="card-title">${news.title}</div>
+                        <div class="card-desc">${news.desc}</div>
+                        <div class="card-footer">
+                            <div><i class="fa-regular fa-clock"></i> ${news.date}</div>
+                            <div class="read-more">DEVAMINI OKU <i class="fa-solid fa-arrow-right"></i></div>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => window.openNewsModal(news);
+                feed.appendChild(card);
+            });
+        }
+
+        window.openNewsModal = function(newsItem) {
+            const modal = document.getElementById('newsModal');
+            document.getElementById('modalImg').src = newsItem.image;
+            document.getElementById('modalImg').onerror = function(){ this.src='https://placehold.co/1200x600/111/333?text=Resim+Yok'; };
+            
+            const catEl = document.getElementById('modalCat');
+            catEl.innerText = newsItem.category ? newsItem.category.toUpperCase() : 'GENEL';
+            catEl.style.color = getCategoryColor(newsItem.category);
+            
+            document.getElementById('modalTitle').innerText = newsItem.title;
+            document.getElementById('modalDate').querySelector('span').innerText = newsItem.date + " • Weazel News";
+            document.getElementById('modalDesc').innerText = newsItem.desc;
+            
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        window.closeNewsModal = function() {
+            document.getElementById('newsModal').classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        document.addEventListener('keydown', (e) => { if(e.key === 'Escape') window.closeNewsModal(); });
+        document.getElementById('newsModal').addEventListener('click', (e) => { if(e.target === document.getElementById('newsModal')) window.closeNewsModal(); });
+
+        window.filterNews = function(cat, el) {
+            document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+            if(el) el.classList.add('active');
+            window.renderNews(cat);
+        }
+
+        function updateCounts() {
+            const count = (cat) => allNews.filter(x => x.category === cat).length;
+            document.getElementById('count-gundem').innerText = count('gundem');
+            document.getElementById('count-sondakika').innerText = count('sondakika');
+            document.getElementById('count-spor').innerText = count('spor');
+            document.getElementById('count-magazin').innerText = count('magazin');
+        }
+
+        function getCategoryColor(cat) {
+            if(cat === 'sondakika') return '#ef4444';
+            if(cat === 'spor') return '#22c55e';
+            if(cat === 'magazin') return '#d946ef';
+            return '#3b82f6';
+        }
+    </script>
+</body>
+</html>

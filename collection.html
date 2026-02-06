@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koleksiyon - Raven RP</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Oswald:wght@400;600&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root { 
+            --bg: #050505; 
+            --card-bg: #121212; 
+            --border: rgba(255, 255, 255, 0.1); 
+            --primary: #7c3aed; 
+            --text-gray: #a1a1aa;
+        }
+        
+        body { 
+            margin: 0; 
+            background: var(--bg); 
+            color: white; 
+            font-family: 'Inter', sans-serif; 
+            display: flex; 
+            flex-direction: column; 
+            min-height: 100vh; 
+            overflow-x: hidden; 
+
+            /* ARKAPLAN AYARI */
+            background-image: 
+                linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.95)),
+                url('arkaplan.png');
+            background-size: cover;       
+            background-position: center;  
+            background-attachment: fixed; 
+            background-repeat: no-repeat;
+        }
+
+        /* --- SCROLLBAR --- */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #050505; }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+        
+        /* NAVBAR */
+        .nav { 
+            padding: 15px 5%; 
+            display: flex; justify-content: space-between; align-items: center; 
+            background: rgba(10, 10, 12, 0.8); 
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border); 
+            z-index: 100; height: 80px; 
+        }
+        .nav a { color: #ccc; text-decoration: none; font-weight: 600; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; transition:0.3s; }
+        .nav a:hover { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.5); }
+        
+        .container { flex-grow: 1; display: flex; flex-direction: column; align-items: center; padding: 40px 20px; }
+        #testResetBtn { display: none; background: #ef4444; color: white; border: none; padding: 8px 15px; margin-bottom: 20px; cursor: pointer; border-radius: 4px; font-weight: bold; }
+
+        /* --- PAKET BUTONU --- */
+        .pack-area { margin-bottom: 30px; width: 100%; max-width: 1000px; display: flex; justify-content: flex-end; }
+        .go-pack-btn { 
+            background: var(--primary); color: #fff; border: none; 
+            padding: 12px 30px; border-radius: 4px; font-family: 'Oswald'; 
+            font-size: 0.9rem; cursor: pointer; transition: 0.3s; 
+            display: flex; align-items: center; gap: 10px; font-weight: 600;
+            letter-spacing: 1px; text-transform: uppercase;
+            box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+        }
+        .go-pack-btn:hover { background: #fff; color: #000; transform: translateY(-2px); }
+
+        /* --- BINDER (DOSYA) --- */
+        .binder-wrapper {
+            width: 100%; max-width: 1100px;
+            background: rgba(15, 15, 15, 0.95); /* Hafif şeffaf */
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            box-shadow: 0 30px 80px rgba(0,0,0,0.8);
+            display: flex; flex-direction: column;
+            min-height: 800px; border-radius: 12px; overflow: hidden;
+        }
+
+        .binder-header {
+            background: rgba(25, 25, 30, 0.6); border-bottom: 1px solid var(--border);
+            padding: 20px 40px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .binder-title { font-family: 'Oswald'; font-size: 1.6rem; letter-spacing: 2px; color: #fff; text-transform: uppercase; }
+        .binder-stats { font-family: 'Inter'; color: #888; font-size: 0.9rem; font-weight: 600; }
+
+        .binder-page {
+            flex-grow: 1; padding: 40px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 25px;
+        }
+
+        /* --- KART SLOTU --- */
+        .card-slot {
+            background: var(--card-bg);
+            border: 1px solid #222; 
+            position: relative; overflow: hidden;
+            display: flex; flex-direction: column;
+            transition: 0.3s ease;
+            aspect-ratio: 2/3;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            border-radius: 8px;
+        }
+
+        /* RESİM */
+        .card-image-container {
+            width: 100%; height: 82%; 
+            position: relative;
+            background: #050505;
+            overflow: hidden;
+            border-bottom: 1px solid #222;
+        }
+        .card-img { 
+            width: 100%; height: 100%; 
+            object-fit: cover; object-position: center top; 
+            transition: 0.4s;
+        }
+        .card-slot.owned:hover .card-img { transform: scale(1.05); }
+
+        /* ALT BİLGİ PANELİ */
+        .card-info {
+            height: 18%; width: 100%; 
+            background: #141414;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 0 5px; position: relative;
+            z-index: 2;
+        }
+        .card-name { 
+            font-family: 'Oswald'; font-size: 0.95rem; color: #eee; 
+            letter-spacing: 0.5px; margin-bottom: 0px; text-align: center;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;
+            line-height: 1.2;
+        }
+        
+        /* ENDERLİK */
+        .rarity-label {
+            font-family: 'Inter'; font-size: 0.6rem; font-weight: 800; letter-spacing: 1px;
+            text-transform: uppercase; margin-bottom: 2px;
+        }
+        .card-slot.rarity-common .rarity-label { color: #666; }
+        .card-slot.rarity-rare .rarity-label { color: #a78bfa; text-shadow: 0 0 5px rgba(167, 139, 250, 0.4); }
+        .card-slot.rarity-legendary .rarity-label { color: #fbbf24; text-shadow: 0 0 5px rgba(251, 191, 36, 0.5); }
+
+        /* META BİLGİLER */
+        .meta-row { display: flex; gap: 8px; font-size: 0.65rem; color: #777; font-weight: 600; font-family: 'Inter'; text-transform: uppercase; }
+        .meta-item { display: flex; align-items: center; gap: 3px; }
+        .lvl-active { color: #fbbf24; }
+
+        /* --- ÇERÇEVE EFEKTLERİ --- */
+        .card-slot.rarity-common.owned { border: 1px solid #444; }
+        .card-slot.rarity-rare.owned { border: 1px solid #7c3aed; box-shadow: 0 0 10px rgba(124, 58, 237, 0.1); }
+        .card-slot.rarity-legendary.owned { 
+            border: 1px solid #d97706; 
+            box-shadow: inset 0 0 20px rgba(251, 191, 36, 0.1);
+        }
+        .card-slot.rarity-legendary.owned:hover {
+            border-color: #fbbf24; transform: scale(1.03); z-index: 10;
+            box-shadow: 0 0 30px rgba(251, 191, 36, 0.4);
+        }
+
+        /* LEGENDARY HOVER */
+        .legendary-reveal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center;
+            opacity: 0; transition: 0.3s; pointer-events: none; z-index: 5;
+        }
+        .legendary-text {
+            font-family: 'Cinzel', serif; font-weight: 900; font-size: 1.2rem; color: #fbbf24;
+            text-shadow: 0 0 10px #b45309; letter-spacing: 3px; transform: scale(0.8); transition: 0.3s;
+        }
+        .card-slot.rarity-legendary:hover .legendary-reveal { opacity: 1; }
+        .card-slot.rarity-legendary:hover .legendary-text { transform: scale(1); }
+
+        /* --- KİLİTLİ --- */
+        .card-slot.locked { opacity: 0.3; border: 1px dashed #333; background: #080808; }
+        .locked-content { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #333; }
+        .locked-icon { font-size: 2rem; margin-bottom: 5px; }
+        .locked-name { font-family: 'Oswald'; font-size: 0.8rem; color: #444; text-transform: uppercase; }
+
+        /* CRAFT BUTTON OVERLAY */
+        .craft-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center;
+            opacity: 0; transition: 0.2s; z-index: 20;
+        }
+        .card-slot:hover .craft-overlay { opacity: 1; }
+        
+        .craft-btn {
+            background: #10b981; color: white; border: none;
+            padding: 8px 15px; font-family: 'Oswald'; text-transform: uppercase;
+            font-size: 0.8rem; cursor: pointer; border-radius: 2px;
+            transform: translateY(5px); transition: 0.2s;
+        }
+        .card-slot:hover .craft-btn { transform: translateY(0); }
+        .craft-btn:hover { background: #059669; }
+
+        /* SAYFALAMA */
+        .pagination {
+            border-top: 1px solid var(--border); padding: 20px 40px;
+            display: flex; justify-content: space-between; align-items: center; 
+            background: rgba(25, 25, 30, 0.6);
+        }
+        .page-btn {
+            background: transparent; border: 1px solid #333; color: #888;
+            padding: 8px 25px; border-radius: 2px; cursor: pointer; transition: 0.3s;
+            font-family: 'Oswald'; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .page-btn:hover:not(:disabled) { border-color: #888; color: #fff; background: rgba(255,255,255,0.05); }
+        .page-btn:disabled { opacity: 0.3; cursor: default; }
+        .page-num { font-family: 'Oswald'; color: #666; letter-spacing: 2px; }
+
+        /* FOOTER */
+        footer { 
+            border-top: 1px solid var(--border); 
+            padding: 50px 8%; margin-top: auto; 
+            display: flex; flex-direction: column; align-items: center; gap: 15px; 
+            color: #888; font-size: 0.9rem; 
+            background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(10px); 
+        }
+        .footer-socials { display: flex; gap: 20px; }
+        .footer-socials a { color: #aaa; font-size: 1.4rem; transition: 0.3s; text-decoration: none; }
+        .footer-socials a:hover { color: var(--primary); transform: translateY(-3px); }
+        .credit a { color: var(--primary); text-decoration: none; font-weight: 700; }
+
+        @media (max-width: 768px) {
+            .binder-page { grid-template-columns: repeat(2, 1fr); padding: 20px; }
+            .binder-wrapper { width: 100%; border: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="nav">
+        <a href="index.html"><i class="fa-solid fa-arrow-left"></i> Ana Sayfa</a>
+        <div style="font-family:'Oswald'; font-size:1.5rem; letter-spacing:2px; color:#fff;">KOLEKSİYON</div>
+        <div style="width:50px;"></div> </div>
+
+    <div class="container">
+        <button id="testResetBtn" onclick="resetMyData()">TEST: SIFIRLA</button>
+
+        <div class="pack-area">
+            <button class="go-pack-btn" onclick="window.location.href='pack.html'">
+                <i class="fa-solid fa-box-open"></i> GÜNLÜK PAKETİ AÇ
+            </button>
+        </div>
+
+        <div class="binder-wrapper">
+            <div class="binder-header">
+                <div class="binder-title">RAVEN ALBÜMÜ</div>
+                <div class="binder-stats" id="collectionStats">-- / --</div>
+            </div>
+
+            <div id="binderPage" class="binder-page">
+                <div style="color:gray; grid-column:1/-1; text-align:center;">Veriler Yükleniyor...</div>
+            </div>
+
+            <div class="pagination">
+                <button class="page-btn" id="prevBtn" onclick="changePage(-1)">← ÖNCEKİ</button>
+                <div class="page-num" id="pageIndicator">SAYFA 1</div>
+                <button class="page-btn" id="nextBtn" onclick="changePage(1)">SONRAKİ →</button>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-socials">
+            <a href="https://discord.gg/ravenv"><i class="fa-brands fa-discord"></i></a>
+            <a href="https://www.youtube.com/@ravenfivem"><i class="fa-brands fa-youtube"></i></a>
+            <a href="https://www.instagram.com/ravenfivem/"><i class="fa-brands fa-instagram"></i></a>
+            <a href="https://www.tiktok.com/@ravenfivem"><i class="fa-brands fa-tiktok"></i></a>
+        </div>
+        <div>&copy; 2026 Raven Roleplay. Tüm hakları saklıdır.</div>
+        <div class="credit"><a href="https://discord.gg/allendev" target="_blank">bruceallen.</a></div>
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, onValue, update, remove, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB_j3eAIKfKTLE9_hvHlKsDYb3qz8S3tWc",
+            authDomain: "raven-78bff.firebaseapp.com",
+            databaseURL: "https://raven-78bff-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "raven-78bff",
+            storageBucket: "raven-78bff.firebasestorage.app",
+            messagingSenderId: "779336991674",
+            appId: "1:779336991674:web:fa171e008e14a683fc5383",
+            measurementId: "G-GMD7YKD756"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const TEST_USER_ID = "906876769230012416";
+
+        const userStr = localStorage.getItem('rvn_user');
+        if(!userStr) { window.location.href = "index.html"; }
+        const user = JSON.parse(userStr);
+
+        if(user.id === TEST_USER_ID) document.getElementById('testResetBtn').style.display = 'block';
+
+        let poolData = [];
+        let userCards = {};
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 9;
+
+        const rarityWeights = { "legendary": 3, "rare": 2, "common": 1 };
+
+        onValue(ref(db, 'cards'), (snapshot) => {
+            const raw = snapshot.val() || {};
+            poolData = Object.values(raw).sort((a, b) => {
+                const wA = rarityWeights[(a.rarity || 'common').toLowerCase()] || 0;
+                const wB = rarityWeights[(b.rarity || 'common').toLowerCase()] || 0;
+                if (wA !== wB) return wB - wA;
+                return a.name.localeCompare(b.name);
+            });
+            renderBinder();
+        });
+
+        onValue(ref(db, 'users/' + user.id + '/collection'), (snapshot) => {
+            userCards = snapshot.val() || {};
+            renderBinder();
+        });
+
+        function renderBinder() {
+            const grid = document.getElementById('binderPage');
+            const stats = document.getElementById('collectionStats');
+            const pageInd = document.getElementById('pageIndicator');
+            const prev = document.getElementById('prevBtn');
+            const next = document.getElementById('nextBtn');
+
+            if (poolData.length === 0) {
+                grid.innerHTML = "<div style='color:gray; grid-column:1/-1; text-align:center;'>Kart havuzu boş.</div>";
+                return;
+            }
+
+            const totalPages = Math.ceil(poolData.length / ITEMS_PER_PAGE);
+            if(currentPage > totalPages) currentPage = totalPages;
+            if(currentPage < 1) currentPage = 1;
+
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const end = start + ITEMS_PER_PAGE;
+            const items = poolData.slice(start, end);
+
+            grid.innerHTML = "";
+            let found = 0;
+            poolData.forEach(c => { if(userCards[c.name.trim().replace(/\s+/g, '_').toLowerCase()]) found++; });
+            stats.innerText = `${found} / ${poolData.length} TOPLANDI`;
+            pageInd.innerText = `SAYFA ${currentPage} / ${totalPages}`;
+
+            prev.disabled = (currentPage === 1);
+            next.disabled = (currentPage === totalPages);
+
+            items.forEach(card => {
+                const safeKey = card.name.trim().replace(/\s+/g, '_').toLowerCase();
+                const owned = userCards[safeKey];
+
+                if(owned) {
+                    const count = owned.count || 1;
+                    const level = owned.level || 1;
+                    const rarity = (owned.rarity || 'common').toLowerCase();
+                    const lvlStyle = level > 1 ? 'lvl-active' : '';
+                    
+                    let craftOverlay = "";
+                    if(count >= 3) {
+                        craftOverlay = `
+                            <div class="craft-overlay">
+                                <button class="craft-btn" onclick="window.triggerCraft('${safeKey}')">
+                                    <i class="fa-solid fa-arrow-up"></i> YÜKSELT
+                                </button>
+                            </div>
+                        `;
+                    }
+
+                    // Legendary Overlay
+                    let legendaryOverlay = rarity === 'legendary' ? 
+                        `<div class="legendary-reveal"><div class="legendary-text">LEGENDARY</div></div>` : '';
+
+                    grid.innerHTML += `
+                        <div class="card-slot owned rarity-${rarity}">
+                            <div class="card-image-container">
+                                <img src="${owned.image}" class="card-img">
+                                ${legendaryOverlay}
+                            </div>
+                            <div class="card-info">
+                                <div class="card-name">${owned.name}</div>
+                                <div class="rarity-label">${rarity}</div>
+                                <div class="meta-row">
+                                    <span class="meta-item"><i class="fa-solid fa-layer-group"></i> x${count}</span>
+                                    <span class="meta-item ${lvlStyle}"><i class="fa-solid fa-star"></i> LVL ${level}</span>
+                                </div>
+                            </div>
+                            ${craftOverlay}
+                        </div>
+                    `;
+                } else {
+                    grid.innerHTML += `
+                        <div class="card-slot locked">
+                            <div class="locked-content">
+                                <i class="fa-solid fa-lock locked-icon"></i>
+                                <div class="locked-name">${card.name}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            const empty = ITEMS_PER_PAGE - items.length;
+            for(let i=0; i<empty; i++) grid.innerHTML += `<div class="card-slot" style="opacity:0.05; border:1px solid #333; background:transparent;"></div>`;
+        }
+
+        window.changePage = function(dir) { currentPage += dir; renderBinder(); }
+
+        window.triggerCraft = function(safeKey) {
+            const cardRef = ref(db, `users/${user.id}/collection/${safeKey}`);
+            runTransaction(cardRef, (card) => {
+                if (card && card.count >= 3) {
+                    card.count -= 3;
+                    card.level = (card.level || 1) + 1;
+                    return card;
+                } return;
+            }).then((result) => {
+                if(result.committed) alert("Seviye Yükseltildi!");
+                else alert("Yetersiz Kart!");
+            }).catch(console.error);
+        }
+
+        window.resetMyData = function() {
+            if(confirm("Sıfırla?")) {
+                remove(ref(db, 'users/' + user.id + '/collection'));
+                remove(ref(db, 'users/' + user.id + '/last_daily_pack'));
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
